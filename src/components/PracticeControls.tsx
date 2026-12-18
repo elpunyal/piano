@@ -23,16 +23,16 @@ export default function PracticeControls(props: PracticeControlsProps) {
     { value: 'dual', label: 'Dual', icon: Layers }, { value: 'sheet', label: 'Partitura', icon: Music }, { value: 'falling', label: 'Cascada', icon: Sparkles },
   ];
   const measures = Array.from({ length: Math.max(1, props.maxMeasure) }, (_, index) => index + 1);
-  return <section className="studio-controls rounded-2xl border border-white/10 bg-slate-900/80 p-4" aria-label="Controles del estudio">
+  return <section className="studio-controls rounded-2xl border border-[#93adc5] bg-[#cedceb] p-4 shadow-sm text-slate-800" aria-label="Controles del estudio">
     <div className="flex flex-wrap items-center gap-2">
-      <button className="primary-button practice-button px-4" onClick={props.onStart}>{props.running ? <><Square size={16}/> Evaluar toma</> : <><Play size={16} fill="currentColor"/> Practicar</>}</button>
+      <button className="primary-button practice-button !bg-sky-700 hover:!bg-sky-800 !text-white px-4" onClick={props.onStart}>{props.running ? <><Square size={16}/> Evaluar toma</> : <><Play size={16} fill="currentColor"/> Practicar</>}</button>
       {props.running && <button className="reset-button" onClick={props.onReset} aria-label="Reiniciar"><RotateCcw size={16}/></button>}
       <button className={`demo-button ${props.demoPlaying ? 'is-playing' : ''}`} onClick={props.onToggleDemo}>{props.demoPlaying ? <Square size={16}/> : <Volume2 size={17}/>} {props.demoPlaying ? 'Parar Demo' : 'Escuchar Demo'}</button>
       <div className="segmented-control" role="group" aria-label="Modo de práctica"><button className={props.mode === 'wait' ? 'selected' : ''} onClick={() => props.setMode('wait')}>Espera</button><button className={props.mode === 'tempo' ? 'selected' : ''} onClick={() => props.setMode('tempo')}>Tempo</button></div>
       <button className="midi-connect" onClick={() => setSettingsOpen(true)}>{props.status?.connected ? 'MIDI conectado' : 'Teclado: Táctil'}</button>
       <button className="midi-connect" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((open) => !open)}><Settings size={15}/> Ajustes · {Math.round(80 * props.tempo / 100)} BPM · {props.hand === 'both' ? 'Ambas' : props.hand === 'right' ? 'MD' : 'MI'}</button>
     </div>
-    {settingsOpen && <div className="mt-4 grid gap-4 rounded-xl border border-white/10 bg-slate-950/60 p-4">
+    {settingsOpen && <div className="mt-4 grid gap-4 rounded-xl border border-[#93adc5] bg-[#bacce0] p-4">
       <div className="control-section"><div className="control-label">Visualización</div><div className="view-switcher" role="group" aria-label="Modo de visualización">{viewOptions.map(({ value, label, icon: Icon }) => <button key={value} className={props.viewMode === value ? 'selected' : ''} aria-pressed={props.viewMode === value} onClick={() => props.setViewMode(value)}><Icon size={15}/>{label}</button>)}</div></div>
       <div className="control-section tempo-section"><label className="tempo-label" htmlFor="studio-tempo">Tempo <strong>{Math.round(80 * props.tempo / 100)} <small>BPM</small></strong></label><input id="studio-tempo" type="range" min="50" max="120" value={props.tempo} onChange={(event) => props.setTempo(Number(event.target.value))}/><div className="tempo-bounds"><span>50%</span><span>{props.tempo}%</span><span>120%</span></div></div>
       <div className="control-section"><div className="control-label">Manos</div><div className="segmented-control"><button className={props.hand === 'right' ? 'selected' : ''} onClick={() => props.setHand('right')}>MD</button><button className={props.hand === 'left' ? 'selected' : ''} onClick={() => props.setHand('left')}>MI</button><button className={props.hand === 'both' ? 'selected' : ''} onClick={() => props.setHand('both')}>Ambas</button></div></div>

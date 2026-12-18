@@ -77,7 +77,7 @@ export default function SheetMusicViewer({ score, step, loop, currentExpected, i
   const measure = notes[0]?.measure ?? score.expectedNotes[step]?.measure ?? score.totalMeasures;
 
   return (
-    <section className="sheet-card" aria-label="Partitura">
+    <section className="sheet-card bg-[#d5e1ed] text-slate-900 border-[#9cb4ca] shadow-sm" aria-label="Partitura">
       <header className="sheet-header">
         <div className="sheet-title"><span className="sheet-icon"><Music2 size={18} /></span><div><span className="sheet-kicker">PARTITURA DE CONCIERTO</span><h2>{score.title}</h2><p>{score.composer}</p></div></div>
         <div className="sheet-meta"><span className="sheet-meta-pill">{score.keySignature}</span><span className="sheet-meta-pill">{score.timeSignature.numerator}/{score.timeSignature.denominator}</span><span className="loop-pill"><Repeat2 size={13} /> Compases {loop[0]}–{loop[1]}</span></div>

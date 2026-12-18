@@ -29,6 +29,15 @@ describe('Piano Return Studio', () => {
     expect(screen.getAllByRole('heading', { name: /El Corsario en 6\/8/ }).length).toBeGreaterThan(0);
   });
 
+  it('generates an adaptive lesson from Courses and opens it in Practicar', () => {
+    localStorage.clear();
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /^Cursos$/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generar nueva lección a mi nivel' }));
+    expect(screen.getAllByRole('heading', { name: /Estudio a Medida #1/ }).length).toBeGreaterThan(0);
+    expect(screen.getByText('Entrenamiento Infinito')).toBeTruthy();
+  });
+
   it('opens the Gym and its sight-reading and chord controls', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /^Gimnasio$/ }));

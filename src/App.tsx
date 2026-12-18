@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { GraduationCap, Music, Zap } from 'lucide-react';
 import { ALL_SCORES, COURSES, DEFAULT_START_SCORE_ID } from './curriculum/curriculumData';
+import { generateAdaptiveLesson, type GeneratedLessonStyle } from './curriculum/lessonGenerator';
+import type { LessonGuide } from './curriculum/lessonGuides';
 import { createInitialProgress, applyPerformanceToProgress, requestTeacherDiagnosis, sendTeacherChat } from './core/teacher/PianoTeacherEngine';
 import { MidiInputManager } from './core/midi/MidiInputManager';
 import { PianoAudioEngine } from './core/audio/PianoAudioEngine';
@@ -30,6 +32,7 @@ function readStored<T>(key: string, fallback: () => T): T {
 export default function App() {
   const [progress, setProgress] = useState<StudentProgress>(() => readStored('piano-progress', createInitialProgress));
   const [custom, setCustom] = useState<ScoreData[]>(() => readStored('piano-custom-scores', () => []));
+  const [generatedGuides, setGeneratedGuides] = useState<Record<string, LessonGuide>>(() => readStored('piano-generated-guides', () => ({})));
   const [score, setScore] = useState(ALL_SCORES.find((item) => item.id === DEFAULT_START_SCORE_ID) ?? ALL_SCORES[0]);
   const [tab, setTab] = useState<StudioTab>('Practicar');
   const [teacherOpen, setTeacherOpen] = useState(false);
@@ -90,6 +93,9 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('piano-custom-scores', JSON.stringify(custom));
   }, [custom]);
+  useEffect(() => {
+    localStorage.setItem('piano-generated-guides', JSON.stringify(generatedGuides));
+  }, [generatedGuides]);
 
   function stopDemo() {
     demoPlayer.current?.stop();
@@ -211,6 +217,23 @@ export default function App() {
     });
   }
 
+  function handleGenerateLesson(style: GeneratedLessonStyle = 'auto') {
+    const count = custom.filter((item) => item.moduleId === 'generated').length;
+    const generated = generateAdaptiveLesson({ progress, style, generationNumber: count + 1 });
+    const selected = generated.score;
+    setCustom((items) => [selected, ...items]);
+    setGeneratedGuides((items) => ({ ...items, [selected.id]: generated.guide }));
+    stopDemo();
+    if (running) reset();
+    audio.current.stopAll();
+    setScore(selected);
+    setLoop([1, selected.totalMeasures]);
+    setStep(0);
+    tracker.current = undefined;
+    setTeacherOpen(false);
+    setTab('Practicar');
+  }
+
   function selectScore(selected: ScoreData, options?: { mode?: PracticeMode; tempo?: number }) {
     stopDemo();
     if (running) reset();
@@ -229,21 +252,21 @@ export default function App() {
   ];
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-slate-950/90 px-4 py-4 backdrop-blur-xl md:px-8">
+    <main className="min-h-screen bg-[#b2c4d6] text-slate-900">
+      <header className="sticky top-0 z-30 border-b border-[#93adc5] bg-[#cedceb]/95 px-4 py-4 backdrop-blur-xl md:px-8">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-black uppercase tracking-[.24em] text-amber-300">Piano Return Studio</p>
             <h1 className="mt-1 text-lg font-bold">{score.title}</h1>
           </div>
           <div className="flex items-center gap-3">
-            <button type="button" onClick={() => setTeacherOpen(true)} className="relative rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold">Profesor IA{diagnosis && !teacherOpen && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-300" aria-label="Nuevo diagnóstico"/>}</button>
-            <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-xs font-semibold text-amber-100">{progress.currentLevelLabel}</span>
-            <span className="rounded-full bg-white/5 px-3 py-2 text-xs text-slate-300">{progress.completedScoreIds.length}/{ALL_SCORES.length} partituras</span>
+            <button type="button" onClick={() => setTeacherOpen(true)} className="relative rounded-full border border-[#93adc5] bg-[#b2c4d6] px-4 py-2 text-sm font-semibold text-slate-800">Profesor IA{diagnosis && !teacherOpen && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-300" aria-label="Nuevo diagnóstico"/>}</button>
+            <span className="rounded-full border border-[#bdd0e3] bg-[#e4eef7] px-3 py-2 text-xs font-semibold text-amber-900">{progress.currentLevelLabel}</span>
+            <span className="rounded-full bg-[#b2c4d6] px-3 py-2 text-xs text-slate-600">{progress.completedScoreIds.length}/{ALL_SCORES.length} partituras</span>
           </div>
         </div>
         <nav className="mx-auto mt-4 flex max-w-[1600px] gap-2 overflow-x-auto" aria-label="Navegación principal">
-          {tabs.map(({ label, Icon }) => <button key={label} type="button" onClick={() => setTab(label)} className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${tab === label ? 'bg-amber-300 text-slate-950' : 'bg-white/5 text-slate-300 hover:bg-white/10'}`}><Icon size={17} />{label}</button>)}
+          {tabs.map(({ label, Icon }) => <button key={label} type="button" onClick={() => setTab(label)} className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${tab === label ? 'bg-[#cedceb] text-slate-900 shadow-sm' : 'bg-[#b2c4d6] text-slate-600 hover:bg-stone-200'}`}><Icon size={17} />{label}</button>)}
         </nav>
       </header>
       {error && <div role="alert" className="mx-auto mt-4 max-w-7xl rounded-xl bg-rose-400/15 p-4 text-rose-200">{error}<button onClick={() => setError('')} className="ml-4 underline">Cerrar</button></div>}
@@ -251,18 +274,18 @@ export default function App() {
       {tab === 'Practicar' && <div className="mx-auto max-w-[1600px] space-y-4 p-4 lg:p-8">
         <section className="min-w-0 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
-            <div className="flex items-center gap-3"><span className="rounded-full bg-sky-300/10 px-3 py-1 text-xs text-sky-200">{COURSES.find((course) => course.scoreIds.includes(score.id))?.title ?? 'Partitura'}</span><h2 className="text-lg font-bold">{score.title}</h2></div>
-            <div className="flex flex-wrap items-center gap-3"><div className="flex items-center gap-3 rounded-2xl bg-slate-950/70 px-4 py-3"><span className={`h-3 w-3 rounded-full ${running && mode === 'tempo' && beatPulse ? 'bg-amber-300 shadow-[0_0_16px_4px_rgba(252,211,77,.6)]' : 'bg-amber-300/60'}`} /><strong>{Math.round(score.tempoBpm * tempo / 100)} BPM</strong></div>{(() => { const courseIndex = COURSES.findIndex((course) => course.scoreIds.includes(score.id)); const course = COURSES[courseIndex]; if (!course) return null; const scoreIndex = course.scoreIds.indexOf(score.id); const nextId = course.scoreIds[scoreIndex + 1] ?? COURSES[courseIndex + 1]?.scoreIds[0]; const next = scores.find((item) => item.id === nextId); return <><span className="rounded-full border border-sky-300/20 bg-sky-300/10 px-3 py-2 text-xs font-semibold text-sky-100">Curso {course.order} · {course.title}</span>{next && <button onClick={() => selectScore(next)} className="rounded-xl bg-sky-300 px-4 py-3 text-sm font-bold text-slate-950">Siguiente lección →</button>}</>; })()}</div>
+            <div className="flex items-center gap-3"><span className="rounded-full bg-sky-300/10 px-3 py-1 text-xs text-sky-200">{score.moduleId === 'generated' ? 'Entrenamiento Infinito' : COURSES.find((course) => course.scoreIds.includes(score.id))?.title ?? 'Partitura'}</span><h2 className="text-lg font-bold">{score.title}</h2></div>
+            <div className="flex flex-wrap items-center gap-3"><div className="flex items-center gap-3 rounded-2xl bg-slate-950/70 px-4 py-3"><span className={`h-3 w-3 rounded-full ${running && mode === 'tempo' && beatPulse ? 'bg-amber-300 shadow-[0_0_16px_4px_rgba(252,211,77,.6)]' : 'bg-amber-300/60'}`} /><strong>{Math.round(score.tempoBpm * tempo / 100)} BPM</strong></div>{(() => { const courseIndex = COURSES.findIndex((course) => course.scoreIds.includes(score.id)); const course = COURSES[courseIndex]; if (!course) return score.moduleId === 'generated' ? <button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button> : null; const scoreIndex = course.scoreIds.indexOf(score.id); const nextId = course.scoreIds[scoreIndex + 1] ?? COURSES[courseIndex + 1]?.scoreIds[0]; const next = scores.find((item) => item.id === nextId); return <><span className="rounded-full border border-[#93adc5] bg-[#bacce0] px-3 py-2 text-xs font-semibold text-slate-800">Curso {course.order} · {course.title}</span>{next ? <button onClick={() => selectScore(next)} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Siguiente lección →</button> : <button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button>}</>; })()}</div>
           </div>
-          <LessonBriefCard score={score} />
+          <LessonBriefCard score={score} guideOverride={generatedGuides[score.id]} />
           <PracticeControls running={running} onStart={start} onReset={reset} demoPlaying={demoPlaying} onToggleDemo={toggleDemo} viewMode={viewMode} setViewMode={setViewMode} mode={mode} setMode={setMode} hand={hand} setHand={setHand} tempo={tempo} setTempo={setTempo} auto={auto} setAuto={setAuto} metronome={metronome} setMetronome={setMetronome} loop={loop} maxMeasure={score.totalMeasures} setLoop={setLoop} connectMidi={() => void manager.current.connectWebMidi()} connectBridge={() => manager.current.connectWebSocket(`ws://${location.hostname}:3001/ws/midi`)} status={status} lan={lan} />
           {viewMode !== 'falling' && <SheetMusicViewer score={score} step={step} loop={loop} currentExpected={currentExpectedNotes} isDemoPlaying={demoPlaying} />}
           {viewMode !== 'sheet' && <FallingNotesCanvas notes={score.expectedNotes.filter((note) => hand === 'both' || note.hand === hand || note.hand === 'both')} currentBeat={currentBeat} active={running || demoPlaying} />}
           <VirtualKeyboard pressed={pressed} expected={currentExpectedNotes} demoPitches={demoActivePitches} sustain={sustain} onNote={virtualNote} onSustain={(down) => manager.current.emitVirtualSustain(down)} />
         </section>
       </div>}
-      {teacherOpen && <div className="fixed inset-0 z-50 flex justify-end bg-black/60" role="dialog" aria-modal="true" aria-label="Profesor IA"><div className="h-full w-full max-w-xl overflow-y-auto bg-slate-950 p-4 shadow-2xl"><button className="mb-4 rounded-lg bg-white/10 px-4 py-2" onClick={() => setTeacherOpen(false)}>✕ Cerrar</button><TeacherPanel progress={progress} report={report} diagnosis={diagnosis} score={score} onApply={() => { const recommended = scores.find((item) => item.id === diagnosis?.nextRecommendedScoreId); if (recommended) selectScore(recommended, { mode: diagnosis?.recommendedMode, tempo: diagnosis?.recommendedTempoPercent }); }} onChat={(message) => sendTeacherChat(message, progress, { currentScore: score, lastReport: report })} /></div></div>}
-      {tab === 'Cursos' && <CurriculumView progress={progress} scores={scores} onSelect={selectScore} onImport={(item) => setCustom((items) => [...items.filter((existing) => existing.id !== item.id), item])} onError={setError} />}
+      {teacherOpen && <div className="fixed inset-0 z-50 flex justify-end bg-black/60" role="dialog" aria-modal="true" aria-label="Profesor IA"><div className="h-full w-full max-w-xl overflow-y-auto border-l border-[#93adc5] bg-[#cedceb] p-4 text-slate-900 shadow-2xl"><button className="mb-4 rounded-lg bg-[#b2c4d6] px-4 py-2 text-slate-800" onClick={() => setTeacherOpen(false)}>✕ Cerrar</button><TeacherPanel progress={progress} report={report} diagnosis={diagnosis} score={score} onApply={() => { const recommended = scores.find((item) => item.id === diagnosis?.nextRecommendedScoreId); if (recommended) selectScore(recommended, { mode: diagnosis?.recommendedMode, tempo: diagnosis?.recommendedTempoPercent }); }} onChat={(message) => sendTeacherChat(message, progress, { currentScore: score, lastReport: report })} onGenerateNext={() => handleGenerateLesson('auto')} /></div></div>}
+      {tab === 'Cursos' && <CurriculumView progress={progress} scores={scores} onGenerateLesson={handleGenerateLesson} onSelect={selectScore} onImport={(item) => setCustom((items) => [...items.filter((existing) => existing.id !== item.id), item])} onError={setError} />}
       {tab === 'Gimnasio' && <GymView pressedPitches={pressed} lastNoteOn={lastNoteOn} onVirtualNote={virtualNote} sustain={sustain} onVirtualSustain={(down) => manager.current.emitVirtualSustain(down)} />}
     </main>
   );

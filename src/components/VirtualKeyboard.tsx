@@ -23,7 +23,7 @@ export default function VirtualKeyboard({ pressed, expected, demoPitches = [], s
   }
 
   return (
-    <section className="keyboard-deck" aria-label="Teclado de concierto">
+    <section className="keyboard-deck !border-[#93adc5] !bg-stone-200/80" aria-label="Teclado de concierto">
       <div className="keyboard-scroll">
         <div className="keyboard" aria-label="Teclado virtual de Do2 a Do6">
           {keys.map((pitch) => {
@@ -43,7 +43,7 @@ export default function VirtualKeyboard({ pressed, expected, demoPitches = [], s
                 type="button"
                 aria-label={`${midiToNoteName(pitch)}${note?.fingering ? `, dedo ${note.fingering}` : ''}`}
                 aria-pressed={active}
-                className={`piano-key ${black ? 'black-key' : 'white-key'} ${statusClass}`}
+                className={`piano-key ${black ? 'black-key !bg-slate-800 !text-white' : 'white-key !border-[#93adc5] !bg-[#e3ebf3] !text-slate-500'} ${statusClass}`}
                 onPointerDown={(event) => { event.preventDefault(); onNote(pitch, true); }}
                 onPointerUp={() => onNote(pitch, false)}
                 onPointerLeave={() => { if (active) onNote(pitch, false); }}
@@ -58,7 +58,7 @@ export default function VirtualKeyboard({ pressed, expected, demoPitches = [], s
       </div>
       <button
         type="button"
-        className={`pedal-bar ${sustainDown ? 'active' : ''}`}
+        className={`pedal-bar !border-[#93adc5] !bg-[#e3ebf3] !text-slate-700 ${sustainDown ? 'active !bg-[#bacce0] !text-slate-800' : ''}`}
         aria-pressed={sustainDown}
         onPointerDown={(event) => { event.preventDefault(); setPedalToggle(false); onSustain(true); }}
         onPointerUp={() => { setPedalToggle(false); onSustain(false); }}
