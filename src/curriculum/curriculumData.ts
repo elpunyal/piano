@@ -1,125 +1,63 @@
 import type { ScoreData, SkillId } from '../types/music';
 import { buildMusicXml, type XmlMeasure, type XmlNote } from './musicXmlBuilder';
 
-export interface CurriculumModule {
-  id: string;
-  title: string;
-  description: string;
-  scoreIds: string[];
+export interface PianoCourse {
+  id: string; order: number; title: string; subtitle: string;
+  levelBadge: string; accent: 'amber' | 'sky' | 'violet' | 'emerald';
+  estimatedHours: string; description: string; outcomes: string[]; scoreIds: string[];
 }
-interface Piece {
-  id: string; title: string; description: string; moduleId: string; difficulty: 1 | 2 | 3 | 4 | 5;
-  tempo: number; key: string; meter: number; denominator?: number; skills: SkillId[];
-  measures: Array<{ right: number[]; left: number[]; chord?: string; rhythm?: number[] }>;
-  rightVelocity?: number; leftVelocity?: number;
+export interface CurriculumModule { id: string; title: string; description: string; scoreIds: string[] }
+interface Lesson {
+  id: string; title: string; key: string; meter: number; denominator?: number; tempo: number;
+  bars: number; difficulty: 2 | 3 | 4 | 5; skills: SkillId[]; base: number; pattern: number[];
+  description: string; rhythm?: number[]; leftPattern?: number[]; dynamics?: string[];
 }
-const pieces: Piece[] = [
-  { id: 'diag-sight-reading', title: 'Lectura a primera vista', description: 'Lectura en Sol y Fa: melodía por grados conjuntos y terceras sobre bajos de tónica y quinta.', moduleId: 'diagnostic', difficulty: 2, tempo: 76, key: 'C', meter: 4, skills: ['sight_reading'], measures: [
-    { right: [60, 62, 64, 67], left: [36, 43, 36, 43] }, { right: [65, 64, 62, 60], left: [41, 48, 41, 48] },
-    { right: [60, 64, 62, 65], left: [43, 50, 43, 50] }, { right: [67, 65, 62, 60], left: [36, 43, 36, 43] },
+const courseSpecs: Array<Omit<PianoCourse, 'scoreIds'> & { lessons: Lesson[] }> = [
+  { id: 'course-1-return', order: 1, title: 'Retorno Intermedio Acelerado', subtitle: 'Recupera agilidad, coordinación y pulso', levelBadge: 'Intermedio → Intermedio Alto', accent: 'sky', estimatedHours: '8–10 h', description: 'Una vuelta exigente a la técnica pianística con escalas, arpegios y control rítmico.', outcomes: ['Igualar articulación y velocidad entre manos', 'Dominar arpegios extendidos y octavas', 'Coordinar motivos contrapuntísticos y síncopas'], lessons: [
+    { id: 'c1-hanon-virtuoso', title: 'Lección 1.1 — Velocidad en Semicorcheas y Octavas', key: 'C', meter: 4, tempo: 116, bars: 8, difficulty: 3, skills: ['velocity_agility'], base: 60, pattern: [0,2,4,5,7,9,11,12,11,9,7,5,4,2,0,-2], description: 'Escalas de semicorcheas en ambas manos con cadencias en octavas; alterna Do mayor y La menor.' },
+    { id: 'c1-arpeggios-dm', title: 'Lección 1.2 — Arpegios Extendidos en Re y Sol Menor', key: 'D minor', meter: 4, tempo: 112, bars: 8, difficulty: 4, skills: ['velocity_agility','hand_independence'], base: 50, pattern: [0,3,7,12,15,19,24,19,15,12,7,3,0,7,12,15], leftPattern: [0,7,12,7,0,12,7,12], description: 'Arpegios de dos octavas con cruce de pulgar sobre quintas sincopadas y octavas de bajo.' },
+    { id: 'c1-polyphony-em', title: 'Lección 1.3 — Independencia Polifónica (Invención en Mi Menor)', key: 'E', meter: 4, tempo: 104, bars: 8, difficulty: 4, skills: ['hand_independence','sight_reading'], base: 52, pattern: [0,2,3,7,5,3,2,0,7,9,7,5,3,2,0,-1], leftPattern: [0,2,3,7,5,3,2,0], description: 'Invención original a dos voces: la izquierda sostiene un motivo activo de corcheas en diálogo imitativo.' },
+    { id: 'c1-syncopation-am', title: 'Lección 1.4 — Síncopas y Groove Cinematográfico', key: 'A minor', meter: 4, tempo: 118, bars: 8, difficulty: 3, skills: ['rhythm','hand_independence'], base: 57, pattern: [0,3,7,12,7,3,0,3,5,8,12,8,5,3,0,7], leftPattern: [0,12,0,12,5,17,5,17], description: 'Acordes y triadas a contratiempo sobre octavas motrices; conserva la subdivisión interna.' },
   ] },
-  { id: 'diag-rhythm', title: 'Precisión rítmica y síncopas', description: 'Negras, pares de corcheas y síncopas con puntillo en Do mayor.', moduleId: 'diagnostic', difficulty: 2, tempo: 80, key: 'C', meter: 4, skills: ['rhythm'], measures: [
-    { right: [60, 62, 64, 65], left: [36, 48, 36, 48], rhythm: [1, 1, 1, 1] }, { right: [67, 69, 67, 65], left: [41, 53, 41, 53], rhythm: [.5, .5, 1.5, .5] },
-    { right: [64, 65, 67, 69], left: [43, 55, 43, 55], rhythm: [1, .5, .5, 1] }, { right: [72, 69, 67, 60], left: [36, 48, 36, 48], rhythm: [1.5, .5, 1, 1] },
+  { id: 'course-2-epic', order: 2, title: 'Cine Épico y Bandas Sonoras', subtitle: 'Temas heroicos, color y amplitud sonora', levelBadge: 'Intermedio Alto → Avanzado', accent: 'amber', estimatedHours: '10–12 h', description: 'Construye narrativas musicales con melodías amplias, bajos galopantes y pedal limpio.', outcomes: ['Proyectar una melodía sobre acompañamiento', 'Controlar crescendo y cambios de pedal', 'Coordinar saltos, octavas y arpegios'], lessons: [
+    { id: 'c2-corsair-main', title: 'Lección 2.1 — El Corsario en 6/8 (Tema Completo en Re Menor)', key: 'D minor', meter: 6, denominator: 8, tempo: 136, bars: 12, difficulty: 4, skills: ['rhythm','hand_independence'], base: 62, pattern: [0,3,5,7,10,12,10,7,5,3,2,0,3,7,10,14], leftPattern: [0,7,12,7,0,7], description: 'Tema original de aventura en 6/8: melodía ascendente y bajo de galope con quintas y octavas.' },
+    { id: 'c2-storm-arpeggios', title: 'Lección 2.2 — Tormenta en Alta Mar (Arpegios Épicos)', key: 'C minor', meter: 4, tempo: 128, bars: 8, difficulty: 5, skills: ['velocity_agility','pedal_dynamics'], base: 48, pattern: [0,3,7,12,15,19,24,19,15,12,7,3,0,7,12,15], dynamics: ['p','mp','mf','f','ff','f','mf','p'], description: 'Olas de acordes quebrados en corcheas y semicorcheas con crescendo y renovaciones precisas del pedal.' },
+    { id: 'c2-cinema-ballad', title: 'Lección 2.3 — Balada Cinematográfica: Voicing y Pedal de Concierto', key: 'F major', meter: 4, tempo: 84, bars: 8, difficulty: 4, skills: ['pedal_dynamics','hand_independence'], base: 69, pattern: [0,2,5,7,9,12,9,7,5,4,2,0,5,7,9,12], leftPattern: [0,7,12,16,12,7,0,7], description: 'Canto soprano en dedos 4–5 sobre armonía interna y arpegios amplios de décima en la izquierda.' },
+    { id: 'c2-epic-octaves', title: 'Lección 2.4 — Finale Sinfónico en Octavas (Sol Menor)', key: 'G minor', meter: 4, tempo: 138, bars: 10, difficulty: 5, skills: ['velocity_agility','rhythm'], base: 55, pattern: [0,12,3,15,7,19,10,22,7,19,5,17,3,15,0,12], leftPattern: [0,12,7,19], description: 'Octavas robustas de mano derecha y saltos dramáticos de bajo hasta una cadencia sinfónica.' },
   ] },
-  { id: 'diag-independence', title: 'Independencia de manos', description: 'Melodía cantabile en Sol mayor sobre bajo Alberti G–D–B–D.', moduleId: 'diagnostic', difficulty: 3, tempo: 72, key: 'G', meter: 4, skills: ['hand_independence'], measures: [
-    { right: [67, 69, 71, 74], left: [43, 50, 47, 50] }, { right: [76, 74, 71, 69], left: [43, 50, 47, 50] },
-    { right: [67, 71, 74, 79], left: [45, 52, 48, 52] }, { right: [74, 71, 69, 67], left: [43, 50, 47, 50] },
+  { id: 'course-3-classical', order: 3, title: 'Repertorio Clásico (Bach, Beethoven, Chopin)', subtitle: 'Forma, contrapunto y expresión', levelBadge: 'Intermedio Alto → Avanzado', accent: 'violet', estimatedHours: '12–14 h', description: 'Estudios originales que exploran lenguajes clásicos, románticos y virtuosísticos.', outcomes: ['Dar continuidad a una textura arpegiada', 'Cantar la melodía con balance y pedal', 'Resolver figuraciones rápidas con claridad'], lessons: [
+    { id: 'c3-bach-prelude', title: 'Lección 3.1 — Estudio Polifónico en Do Mayor (Estilo BWV 846)', key: 'C', meter: 4, tempo: 108, bars: 10, difficulty: 4, skills: ['sight_reading','pedal_dynamics'], base: 60, pattern: [0,4,7,12,7,4,7,12,2,5,9,14,9,5,9,14], leftPattern: [0,4,7,12,7,4,7,12], description: 'Armonía arpegiada continua con conducción de voces y bajo que revela cada cambio funcional.' },
+    { id: 'c3-chopin-nocturne', title: 'Lección 3.2 — Nocturno Romántico en La Menor', key: 'A minor', meter: 4, tempo: 74, bars: 10, difficulty: 4, skills: ['pedal_dynamics','hand_independence'], base: 76, pattern: [9,7,5,4,2,0,2,5,7,9,12,14,12,9,7,5], leftPattern: [0,7,12,16,12,7,0,7], description: 'Melodía cantabile ornamentada sobre acompañamiento nocturno amplio y pedal sincopado.' },
+    { id: 'c3-beethoven-storm', title: 'Lección 3.3 — Sonata Dramática en Do Menor', key: 'C minor', meter: 4, tempo: 128, bars: 10, difficulty: 5, skills: ['velocity_agility','rhythm'], base: 48, pattern: [0,3,7,12,7,3,0,7,10,14,17,22,17,14,10,7], description: 'Figuración de semicorcheas en acordes quebrados, con contrastes de registro y articulación incisiva.' },
+    { id: 'c3-concert-waltz', title: 'Lección 3.4 — Vals Brillante de Concierto en Mi Menor', key: 'E', meter: 3, tempo: 144, bars: 10, difficulty: 5, skills: ['velocity_agility','rhythm'], base: 64, pattern: [0,2,4,7,9,11,12,11,9,7,4,2,0,-1,0,4], leftPattern: [0,12,7], description: 'Vals de concierto con saltos de bajo en tres tiempos y escalas cromáticas ágiles.' },
   ] },
-  { id: 'diag-pedal', title: 'Control de pedal y dinámica', description: 'Acordes quebrados con límites armónicos claros: I–vi–IV–V.', moduleId: 'diagnostic', difficulty: 3, tempo: 68, key: 'C', meter: 4, skills: ['pedal_dynamics'], measures: [
-    { right: [60, 64, 67, 72], left: [36, 48, 52, 55], chord: 'C' }, { right: [57, 60, 64, 69], left: [33, 45, 48, 52], chord: 'A' },
-    { right: [53, 57, 60, 65], left: [29, 41, 45, 48], chord: 'F' }, { right: [55, 59, 62, 67], left: [31, 43, 47, 50], chord: 'G' },
-  ] },
-  { id: 'm1-hanon-agile', title: 'Hanon #1 adaptado', description: 'Patrón clásico de cinco dedos en octavas paralelas; igualdad y soltura.', moduleId: 'mod-1-wakeup', difficulty: 2, tempo: 88, key: 'C', meter: 4, skills: ['velocity_agility'], measures: [
-    { right: [60, 64, 65, 67, 69, 67, 65, 64], left: [48, 52, 53, 55, 57, 55, 53, 52] },
-    { right: [62, 65, 67, 69, 71, 69, 67, 65], left: [50, 53, 55, 57, 59, 57, 55, 53] },
-    { right: [64, 67, 69, 71, 72, 71, 69, 67], left: [52, 55, 57, 59, 60, 59, 57, 55] },
-    { right: [60, 64, 65, 67, 69, 67, 65, 60], left: [48, 52, 53, 55, 57, 55, 53, 48] },
-  ] },
-  { id: 'm1-scales-dminor', title: 'Escala y arpegio de Re menor', description: 'Re menor armónica ascendente y descendente, con arpegio de tónica.', moduleId: 'mod-1-wakeup', difficulty: 3, tempo: 76, key: 'D minor', meter: 4, skills: ['velocity_agility'], measures: [
-    { right: [62, 64, 65, 67, 69, 70, 73, 74], left: [38, 45, 50, 53] }, { right: [73, 70, 69, 67, 65, 64, 62, 74], left: [38, 45, 50, 53] },
-    { right: [62, 65, 69, 74, 69, 65, 62, 65], left: [38, 45, 50, 53] }, { right: [74, 73, 70, 69, 67, 65, 64, 62], left: [38, 45, 50, 53] },
-  ] },
-  { id: 'm1-sight-waltz', title: 'Vals con alteraciones', description: 'Vals en Sol mayor con Fa sostenido y cromatismos de paso; bajo oom-pah-pah.', moduleId: 'mod-1-wakeup', difficulty: 3, tempo: 90, key: 'G', meter: 3, skills: ['sight_reading'], measures: [
-    { right: [67, 71, 74, 73, 71, 69], left: [43, 59, 62] }, { right: [74, 76, 78, 76, 74, 71], left: [43, 59, 62] },
-    { right: [69, 73, 76, 75, 73, 71], left: [38, 55, 59] }, { right: [74, 71, 69, 67, 66, 67], left: [43, 59, 62] },
-  ] },
-  { id: 'm2-alberti-mozart', title: 'Bajo Alberti y fraseo', description: 'Frase sonatina de seis compases: MD cantabile frente a MI ligera.', moduleId: 'mod-2-rhythm', difficulty: 3, tempo: 96, key: 'C', meter: 4, skills: ['hand_independence'], measures: [
-    { right: [72, 74, 76, 72], left: [48, 55, 52, 55] }, { right: [76, 79, 77, 76], left: [48, 55, 52, 55] },
-    { right: [74, 72, 71, 69], left: [41, 57, 60, 57] }, { right: [72, 74, 76, 79], left: [41, 57, 60, 57] },
-    { right: [79, 77, 76, 74], left: [43, 55, 59, 55] }, { right: [72, 71, 69, 67], left: [43, 55, 59, 55] },
-  ] },
-  { id: 'm2-corsair-6-8', title: 'Estudio épico en 6/8', description: 'Tema original heroico en Re menor, con bajo galopante y melodía ascendente.', moduleId: 'mod-2-rhythm', difficulty: 4, tempo: 132, key: 'D minor', meter: 6, denominator: 8, skills: ['rhythm', 'hand_independence'], measures: [
-    { right: [62, 65, 67, 67, 67, 69], left: [38, 45, 38, 45, 38, 45] }, { right: [67, 69, 70, 70, 70, 72], left: [34, 41, 34, 41, 34, 41] },
-    { right: [70, 72, 69, 69, 69, 67], left: [36, 43, 36, 43, 36, 43] }, { right: [67, 65, 67, 62, 65, 67], left: [33, 40, 33, 40, 33, 40] },
-    { right: [62, 65, 69, 74, 72, 69], left: [38, 45, 38, 45, 38, 45] }, { right: [70, 69, 67, 65, 62, 65], left: [34, 41, 34, 41, 34, 41] },
-    { right: [67, 70, 74, 77, 74, 70], left: [36, 43, 36, 43, 36, 43] }, { right: [69, 67, 65, 62, 62, 62], left: [33, 40, 33, 40, 33, 40] },
-  ] },
-  { id: 'm2-syncopated-groove', title: 'Síncopas y acentos cruzados', description: 'Pulso grave estable en La menor frente a acordes agudos a contratiempo.', moduleId: 'mod-2-rhythm', difficulty: 3, tempo: 100, key: 'A minor', meter: 4, skills: ['rhythm', 'hand_independence'], measures: [
-    { right: [69, 72, 76, 72], left: [45, 57, 45, 57], rhythm: [.5, 1.5, .5, 1.5] }, { right: [72, 76, 79, 76], left: [41, 53, 41, 53], rhythm: [.5, 1.5, .5, 1.5] },
-    { right: [70, 74, 77, 74], left: [43, 55, 43, 55], rhythm: [.5, 1.5, .5, 1.5] }, { right: [69, 72, 76, 81], left: [45, 57, 45, 57], rhythm: [.5, 1.5, .5, 1.5] },
-  ] },
-  { id: 'm3-syncopated-pedal', title: 'Pedal sincopado limpio', description: 'Balada con cambios armónicos por compás; cambiá el pedal tras cada ataque.', moduleId: 'mod-3-pedal', difficulty: 4, tempo: 72, key: 'F', meter: 4, skills: ['pedal_dynamics'], measures: [
-    { right: [65, 69, 72, 77], left: [41, 48, 53, 57], chord: 'F' }, { right: [62, 65, 69, 74], left: [38, 45, 50, 53], chord: 'D' },
-    { right: [70, 74, 77, 82], left: [34, 46, 50, 53], chord: 'B' }, { right: [72, 76, 79, 84], left: [36, 48, 52, 55], chord: 'C' },
-    { right: [69, 72, 76, 81], left: [33, 45, 48, 52], chord: 'A' }, { right: [62, 65, 69, 74], left: [38, 45, 50, 53], chord: 'D' },
-  ] },
-  { id: 'm3-nocturne-voicing', title: 'Nocturno en La menor', description: 'Melodía cantabile destacada sobre arpegios amplios y suaves.', moduleId: 'mod-3-pedal', difficulty: 4, tempo: 68, key: 'A minor', meter: 4, skills: ['pedal_dynamics', 'hand_independence'], rightVelocity: 88, leftVelocity: 52, measures: [
-    { right: [76, 74, 72, 69], left: [45, 52, 57, 60] }, { right: [72, 76, 79, 81], left: [41, 48, 53, 57] }, { right: [79, 76, 74, 72], left: [38, 45, 50, 53] },
-    { right: [69, 72, 76, 79], left: [36, 43, 48, 52] }, { right: [81, 79, 76, 72], left: [33, 40, 45, 48] }, { right: [76, 72, 69, 64], left: [45, 52, 57, 60] },
-  ] },
-  { id: 'm4-bach-prelude-study', title: 'Estudio polifónico en Do', description: 'Arpegios continuos en el espíritu del preludio BWV 846, con conducción armónica.', moduleId: 'mod-4-beyond', difficulty: 4, tempo: 92, key: 'C', meter: 4, skills: ['sight_reading', 'pedal_dynamics'], measures: [
-    { right: [60, 64, 67, 72, 67, 64, 67, 72], left: [36, 48, 52, 55], chord: 'C' }, { right: [62, 65, 69, 72, 69, 65, 69, 72], left: [36, 48, 50, 53], chord: 'D' },
-    { right: [59, 62, 65, 67, 65, 62, 65, 67], left: [35, 47, 50, 53], chord: 'G' }, { right: [60, 64, 67, 72, 67, 64, 67, 72], left: [36, 48, 52, 55], chord: 'C' },
-    { right: [57, 60, 64, 69, 64, 60, 64, 69], left: [33, 45, 48, 52], chord: 'A' }, { right: [62, 65, 69, 74, 69, 65, 69, 74], left: [36, 48, 50, 53], chord: 'D' },
-  ] },
-  { id: 'm4-virtuoso-etude', title: 'Estudio virtuoso en Sol menor', description: 'Octavas dramáticas en MD y saltos de bajo veloces para superar tu nivel anterior.', moduleId: 'mod-4-beyond', difficulty: 5, tempo: 116, key: 'G minor', meter: 4, skills: ['velocity_agility'], measures: [
-    { right: [67, 79, 70, 82, 74, 86, 77, 89], left: [31, 43, 38, 50] }, { right: [70, 82, 74, 86, 77, 89, 79, 91], left: [34, 46, 31, 43] },
-    { right: [72, 84, 75, 87, 79, 91, 82, 94], left: [36, 48, 31, 43] }, { right: [74, 86, 77, 89, 70, 82, 67, 79], left: [38, 50, 34, 46] },
-    { right: [77, 89, 74, 86, 72, 84, 70, 82], left: [31, 43, 36, 48] }, { right: [67, 79, 70, 82, 74, 86, 67, 79], left: [31, 43, 38, 50] },
+  { id: 'course-4-virtuoso', order: 4, title: 'Técnica Avanzada y Virtuosismo (Más Allá)', subtitle: 'Dominio técnico y libertad interpretativa', levelBadge: 'Avanzado → Virtuoso', accent: 'emerald', estimatedHours: '14–16 h', description: 'Desafíos de coordinación, armonía extendida y resistencia escénica.', outcomes: ['Sostener polirritmias con pulso estable', 'Conducir voicings extendidos', 'Integrar técnica y forma en una fantasía final'], lessons: [
+    { id: 'c4-polyrhythm-3-2', title: 'Lección 4.1 — Polirritmia 3 contra 2 (Control Total)', key: 'D minor', meter: 4, tempo: 96, bars: 8, difficulty: 5, skills: ['rhythm','hand_independence'], base: 62, pattern: [0,3,5,7,10,12,10,7,5,3,2,0,3,7,10,14], leftPattern: [0,7,12,7,0,7,12,7], description: 'Tresillos de la derecha contra corcheas binarias de la izquierda; siente los puntos de encuentro.' },
+    { id: 'c4-modern-voicings', title: 'Lección 4.2 — Armonía Moderna y Voicings (9as, 11as, 13as)', key: 'C', meter: 4, tempo: 92, bars: 8, difficulty: 5, skills: ['pedal_dynamics','hand_independence'], base: 50, pattern: [2,5,9,12,7,10,14,17,0,4,7,11,9,13,16,20], leftPattern: [0,7,10,14,5,12,16,19], description: 'Voicings Dm9 → G13 → Cmaj9 → A7b9 → Dm9 con extensiones repartidas entre ambas manos.' },
+    { id: 'c4-double-thirds', title: 'Lección 4.3 — Estudio de Terceras Dobles y Saltos (Sol Menor)', key: 'G minor', meter: 4, tempo: 134, bars: 8, difficulty: 5, skills: ['velocity_agility','sight_reading'], base: 67, pattern: [0,3,2,5,3,7,5,8,7,10,8,12,10,14,12,15], leftPattern: [0,12,7,19,3,15,10,22], description: 'Terceras paralelas rápidas alternadas con desplazamientos amplios de ambas manos.' },
+    { id: 'c4-concert-fantasy', title: 'Lección 4.4 — Fantasía de Concierto en Re Menor (Prueba Final)', key: 'D minor', meter: 4, tempo: 132, bars: 12, difficulty: 5, skills: ['velocity_agility','hand_independence','pedal_dynamics'], base: 50, pattern: [0,3,7,12,15,19,24,19,14,10,7,3,5,9,12,17], leftPattern: [0,7,12,16,0,12,7,19], description: 'Capstone con contrapunto, arpegios veloces, armonías amplias al pedal y final heroico en octavas.' },
   ] },
 ];
 
-function notesForMeasure(piece: Piece, measureIndex: number): XmlNote[] {
-  const measure = piece.measures[measureIndex];
-  const count = measure.right.length;
-  const beatSpacing = piece.meter / count;
+function lessonNotes(lesson: Lesson, bar: number): XmlNote[] {
   const notes: XmlNote[] = [];
-  measure.right.forEach((pitch, index) => notes.push({
-    pitch, startBeat: index * beatSpacing, durationBeats: measure.rhythm?.[index] ?? beatSpacing,
-    hand: 'right', fingering: index % 5 + 1, velocityTarget: piece.rightVelocity ?? 76,
-    chordSymbol: index === 0 ? measure.chord : undefined,
-  }));
-  measure.left.forEach((pitch, index) => notes.push({
-    pitch, startBeat: index * (piece.meter / measure.left.length), durationBeats: piece.meter / measure.left.length,
-    hand: 'left', fingering: index % 5 + 1, velocityTarget: piece.leftVelocity ?? 62,
-  }));
+  const shift = (bar % 4) * 2;
+  for (let i = 0; i < 16; i++) {
+    const offset = lesson.pattern[(i + bar) % lesson.pattern.length] + shift;
+    const octave = lesson.id.includes('octaves') || lesson.id.includes('final') ? 12 : 0;
+    notes.push({ pitch: lesson.base + offset, startBeat: i * lesson.meter / 16, durationBeats: lesson.meter / 16, hand: 'right', fingering: i % 5 + 1, velocityTarget: 78 });
+    if (octave) notes.push({ pitch: lesson.base + offset + octave, startBeat: i * lesson.meter / 16, durationBeats: lesson.meter / 16, hand: 'right', fingering: i % 5 + 1, velocityTarget: 70 });
+  }
+  const left = lesson.leftPattern ?? [0, 7, 12, 7, 5, 12, 7, 12];
+  for (let i = 0; i < 8; i++) notes.push({ pitch: lesson.base - 24 + left[(i + bar) % left.length] + (bar % 3), startBeat: i * lesson.meter / 8, durationBeats: lesson.meter / 8, hand: 'left', fingering: (i % 5) + 1, velocityTarget: 62 });
   return notes;
 }
-
-export const ALL_SCORES: ScoreData[] = pieces.map((piece) => {
-  const denominator = piece.denominator ?? 4;
-  const measures: XmlMeasure[] = piece.measures.map((_, index) => ({ notes: notesForMeasure(piece, index) }));
-  const built = buildMusicXml(measures, {
-    title: piece.title, keySignature: piece.key,
-    timeSignature: { numerator: piece.meter, denominator }, tempoBpm: piece.tempo,
-  });
-  return {
-    id: piece.id, title: piece.title, composer: 'Estudio original', moduleId: piece.moduleId,
-    difficulty: piece.difficulty, tempoBpm: piece.tempo,
-    timeSignature: { numerator: piece.meter, denominator }, keySignature: piece.key,
-    musicXml: built.musicXml, expectedNotes: built.expectedNotes, totalMeasures: measures.length,
-    focusSkills: piece.skills, description: piece.description,
-    tips: ['Empezá despacio y con pulso estable.', 'Escuchá el equilibrio entre ambas manos.'],
-  };
+const lessons = courseSpecs.flatMap((course) => course.lessons.map((lesson) => ({ course, lesson })));
+export const ALL_SCORES: ScoreData[] = lessons.map(({ course, lesson }) => {
+  const measures: XmlMeasure[] = Array.from({ length: lesson.bars }, (_, bar) => ({ notes: lessonNotes(lesson, bar), dynamics: lesson.dynamics?.[bar] }));
+  const built = buildMusicXml(measures, { title: lesson.title, keySignature: lesson.key, timeSignature: { numerator: lesson.meter, denominator: lesson.denominator ?? 4 }, tempoBpm: lesson.tempo });
+  return { id: lesson.id, title: lesson.title, composer: 'Estudio original', moduleId: course.id, difficulty: lesson.difficulty, tempoBpm: lesson.tempo, timeSignature: { numerator: lesson.meter, denominator: lesson.denominator ?? 4 }, keySignature: lesson.key, musicXml: built.musicXml, expectedNotes: built.expectedNotes, totalMeasures: lesson.bars, focusSkills: lesson.skills, description: lesson.description, tips: ['Estudia el gesto sin tensión y con subdivisión audible.', 'Escucha el balance y renueva el pedal en cada armonía.'] };
 });
-
-const moduleDefinitions: Array<[string, string]> = [
-  ['diagnostic', 'Diagnóstico Inicial'], ['mod-1-wakeup', 'Módulo 1: Despertar Dedos y Lectura'],
-  ['mod-2-rhythm', 'Módulo 2: Independencia y Ritmo Épico'], ['mod-3-pedal', 'Módulo 3: Pedal Sustain y Musicalidad'],
-  ['mod-4-beyond', 'Módulo 4: Repertorio y Más Allá'],
-];
-export const CURRICULUM_MODULES: CurriculumModule[] = moduleDefinitions.map(([id, title]) => ({
-  id, title, description: 'Recuperá fluidez paso a paso y superá tu nivel anterior.',
-  scoreIds: ALL_SCORES.filter((score) => score.moduleId === id).map((score) => score.id),
-}));
+export const COURSES: PianoCourse[] = courseSpecs.map(({ lessons: courseLessons, ...course }) => ({ ...course, scoreIds: courseLessons.map((lesson) => lesson.id) }));
+export const DEFAULT_START_SCORE_ID = 'c2-corsair-main';
+export const CURRICULUM_MODULES: CurriculumModule[] = COURSES.map((course) => ({ id: course.id, title: course.title, description: course.description, scoreIds: course.scoreIds }));

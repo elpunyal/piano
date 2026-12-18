@@ -5,8 +5,16 @@ import { createInitialProgress } from '../core/teacher/PianoTeacherEngine';
 
 describe('lesson guides and daily workout', () => {
   it('provides Spanish guides for every curriculum score and custom scores', () => {
-    expect(Object.keys(LESSON_GUIDES)).toHaveLength(14);
-    for (const score of ALL_SCORES) expect(getLessonGuide(score).steps).toHaveLength(3);
+    expect(Object.keys(LESSON_GUIDES)).toHaveLength(16);
+    for (const score of ALL_SCORES) {
+      const guide = getLessonGuide(score);
+      expect(guide.steps).toHaveLength(3);
+      expect(guide.techniqueFocus).toBeTruthy();
+      expect(guide.theoryNote).toBeTruthy();
+      expect(guide.fingeringTip).toBeTruthy();
+      expect(guide.pedalTip).toBeTruthy();
+      expect(guide.commonMistake).toBeTruthy();
+    }
     const custom = { ...ALL_SCORES[0], id: 'custom-piece', title: 'Mi pieza' };
     expect(getLessonGuide(custom).scoreId).toBe('custom-piece');
   });
