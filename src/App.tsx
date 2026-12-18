@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { GraduationCap, Music, Sparkles, Zap } from 'lucide-react';
+import { GraduationCap, Music, Zap } from 'lucide-react';
 import { ALL_SCORES, COURSES, DEFAULT_START_SCORE_ID } from './curriculum/curriculumData';
 import { createInitialProgress, applyPerformanceToProgress, requestTeacherDiagnosis, sendTeacherChat } from './core/teacher/PianoTeacherEngine';
 import { MidiInputManager } from './core/midi/MidiInputManager';
@@ -16,7 +16,7 @@ import FallingNotesCanvas from './components/FallingNotesCanvas';
 import LessonBriefCard from './components/LessonBriefCard';
 import GymView from './components/GymView';
 
-type StudioTab = 'Estudio' | 'Cursos' | 'Gimnasio Infinito' | 'Profesor IA';
+type StudioTab = 'Practicar' | 'Cursos' | 'Gimnasio';
 
 function readStored<T>(key: string, fallback: () => T): T {
   try {
@@ -31,14 +31,15 @@ export default function App() {
   const [progress, setProgress] = useState<StudentProgress>(() => readStored('piano-progress', createInitialProgress));
   const [custom, setCustom] = useState<ScoreData[]>(() => readStored('piano-custom-scores', () => []));
   const [score, setScore] = useState(ALL_SCORES.find((item) => item.id === DEFAULT_START_SCORE_ID) ?? ALL_SCORES[0]);
-  const [tab, setTab] = useState<StudioTab>('Estudio');
+  const [tab, setTab] = useState<StudioTab>('Practicar');
+  const [teacherOpen, setTeacherOpen] = useState(false);
   const [mode, setMode] = useState<PracticeMode>('wait');
   const [hand, setHand] = useState<Hand>('both');
   const [tempo, setTempo] = useState(100);
   const [auto, setAuto] = useState(true);
   const [metronome, setMetronome] = useState(true);
   const [loop, setLoop] = useState<[number, number]>(() => [1, (ALL_SCORES.find((item) => item.id === DEFAULT_START_SCORE_ID) ?? ALL_SCORES[0]).totalMeasures]);
-  const [viewMode, setViewMode] = useState<StudioViewMode>('dual');
+  const [viewMode, setViewMode] = useState<StudioViewMode>('sheet');
   const [running, setRunning] = useState(false);
   const [step, setStep] = useState(0);
   const [pressed, setPressed] = useState<number[]>([]);
@@ -54,7 +55,6 @@ export default function App() {
   const [demoBeat, setDemoBeat] = useState(0);
   const [elapsedBeat, setElapsedBeat] = useState(0);
   const [lastNoteOn, setLastNoteOn] = useState<{ pitch: number; timestamp: number } | null>(null);
-  const [briefOpen, setBriefOpen] = useState(true);
   const manager = useRef(new MidiInputManager());
   const audio = useRef(new PianoAudioEngine());
   const demoPlayer = useRef<DemoPlayer | null>(null);
@@ -104,7 +104,7 @@ export default function App() {
     const updatedProgress = applyPerformanceToProgress(progress, result, score);
     setProgress(updatedProgress);
     setRunning(false);
-    void requestTeacherDiagnosis(result, score, updatedProgress, scores).then(setDiagnosis);
+    void requestTeacherDiagnosis(result, score, updatedProgress, scores).then((value) => { setDiagnosis(value); setTeacherOpen(true); });
     if (auto && result.passed && result.overallScore >= 90) setTempo((value) => Math.min(120, value + 5));
   }
 
@@ -219,14 +219,13 @@ export default function App() {
     setStep(0);
     if (options?.mode) setMode(options.mode);
     if (options?.tempo !== undefined) setTempo(options.tempo);
-    setTab('Estudio');
+    setTab('Practicar');
   }
 
   const tabs: { label: StudioTab; Icon: typeof Music }[] = [
-    { label: 'Estudio', Icon: Music },
     { label: 'Cursos', Icon: GraduationCap },
-    { label: 'Gimnasio Infinito', Icon: Zap },
-    { label: 'Profesor IA', Icon: Sparkles },
+    { label: 'Practicar', Icon: Music },
+    { label: 'Gimnasio', Icon: Zap },
   ];
 
   return (
@@ -236,9 +235,9 @@ export default function App() {
           <div>
             <p className="text-xs font-black uppercase tracking-[.24em] text-amber-300">Piano Return Studio</p>
             <h1 className="mt-1 text-lg font-bold">{score.title}</h1>
-            <p className="text-xs text-slate-400">{score.composer} · {score.keySignature} · {score.timeSignature.numerator}/{score.timeSignature.denominator}</p>
           </div>
           <div className="flex items-center gap-3">
+            <button type="button" onClick={() => setTeacherOpen(true)} className="relative rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold">Profesor IA{diagnosis && !teacherOpen && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-300" aria-label="Nuevo diagnóstico"/>}</button>
             <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-xs font-semibold text-amber-100">{progress.currentLevelLabel}</span>
             <span className="rounded-full bg-white/5 px-3 py-2 text-xs text-slate-300">{progress.completedScoreIds.length}/{ALL_SCORES.length} partituras</span>
           </div>
@@ -249,24 +248,22 @@ export default function App() {
       </header>
       {error && <div role="alert" className="mx-auto mt-4 max-w-7xl rounded-xl bg-rose-400/15 p-4 text-rose-200">{error}<button onClick={() => setError('')} className="ml-4 underline">Cerrar</button></div>}
 
-      {tab === 'Estudio' && <div className="mx-auto grid max-w-[1600px] gap-6 p-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:p-8">
+      {tab === 'Practicar' && <div className="mx-auto max-w-[1600px] space-y-4 p-4 lg:p-8">
         <section className="min-w-0 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/10 bg-gradient-to-r from-indigo-950 to-slate-900 p-5">
-            <div><p className="text-xs font-bold uppercase tracking-[.2em] text-sky-300">Estudio de concierto</p><h2 className="mt-1 text-2xl font-black">{score.title}</h2><p className="mt-1 text-sm text-slate-400">{score.description}</p></div>
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
+            <div className="flex items-center gap-3"><span className="rounded-full bg-sky-300/10 px-3 py-1 text-xs text-sky-200">{COURSES.find((course) => course.scoreIds.includes(score.id))?.title ?? 'Partitura'}</span><h2 className="text-lg font-bold">{score.title}</h2></div>
             <div className="flex flex-wrap items-center gap-3"><div className="flex items-center gap-3 rounded-2xl bg-slate-950/70 px-4 py-3"><span className={`h-3 w-3 rounded-full ${running && mode === 'tempo' && beatPulse ? 'bg-amber-300 shadow-[0_0_16px_4px_rgba(252,211,77,.6)]' : 'bg-amber-300/60'}`} /><strong>{Math.round(score.tempoBpm * tempo / 100)} BPM</strong></div>{(() => { const courseIndex = COURSES.findIndex((course) => course.scoreIds.includes(score.id)); const course = COURSES[courseIndex]; if (!course) return null; const scoreIndex = course.scoreIds.indexOf(score.id); const nextId = course.scoreIds[scoreIndex + 1] ?? COURSES[courseIndex + 1]?.scoreIds[0]; const next = scores.find((item) => item.id === nextId); return <><span className="rounded-full border border-sky-300/20 bg-sky-300/10 px-3 py-2 text-xs font-semibold text-sky-100">Curso {course.order} · {course.title}</span>{next && <button onClick={() => selectScore(next)} className="rounded-xl bg-sky-300 px-4 py-3 text-sm font-bold text-slate-950">Siguiente lección →</button>}</>; })()}</div>
           </div>
-          <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3"><div><p className="font-semibold">Mini-clase del profesor</p><p className="text-xs text-slate-400">Una guía técnica para esta partitura</p></div><button aria-expanded={briefOpen} onClick={() => setBriefOpen((value) => !value)} className="rounded-lg bg-white/10 px-3 py-2 text-sm">{briefOpen ? 'Ocultar' : 'Mostrar'}</button></div>
-          {briefOpen && <LessonBriefCard score={score} />}
+          <LessonBriefCard score={score} />
           <PracticeControls running={running} onStart={start} onReset={reset} demoPlaying={demoPlaying} onToggleDemo={toggleDemo} viewMode={viewMode} setViewMode={setViewMode} mode={mode} setMode={setMode} hand={hand} setHand={setHand} tempo={tempo} setTempo={setTempo} auto={auto} setAuto={setAuto} metronome={metronome} setMetronome={setMetronome} loop={loop} maxMeasure={score.totalMeasures} setLoop={setLoop} connectMidi={() => void manager.current.connectWebMidi()} connectBridge={() => manager.current.connectWebSocket(`ws://${location.hostname}:3001/ws/midi`)} status={status} lan={lan} />
           {viewMode !== 'falling' && <SheetMusicViewer score={score} step={step} loop={loop} currentExpected={currentExpectedNotes} isDemoPlaying={demoPlaying} />}
           {viewMode !== 'sheet' && <FallingNotesCanvas notes={score.expectedNotes.filter((note) => hand === 'both' || note.hand === hand || note.hand === 'both')} currentBeat={currentBeat} active={running || demoPlaying} />}
           <VirtualKeyboard pressed={pressed} expected={currentExpectedNotes} demoPitches={demoActivePitches} sustain={sustain} onNote={virtualNote} onSustain={(down) => manager.current.emitVirtualSustain(down)} />
         </section>
-        <aside className="hidden lg:block"><TeacherPanel progress={progress} report={report} diagnosis={diagnosis} score={score} onApply={() => { const recommended = scores.find((item) => item.id === diagnosis?.nextRecommendedScoreId); if (recommended) selectScore(recommended, { mode: diagnosis?.recommendedMode, tempo: diagnosis?.recommendedTempoPercent }); else setTab('Estudio'); }} onChat={(message) => sendTeacherChat(message, progress, { currentScore: score, lastReport: report })} /></aside>
       </div>}
-      {tab === 'Profesor IA' && <div className="mx-auto max-w-6xl p-4 lg:p-8"><TeacherPanel progress={progress} report={report} diagnosis={diagnosis} score={score} onApply={() => { const recommended = scores.find((item) => item.id === diagnosis?.nextRecommendedScoreId); if (recommended) selectScore(recommended, { mode: diagnosis?.recommendedMode, tempo: diagnosis?.recommendedTempoPercent }); }} onChat={(message) => sendTeacherChat(message, progress, { currentScore: score, lastReport: report })} /></div>}
+      {teacherOpen && <div className="fixed inset-0 z-50 flex justify-end bg-black/60" role="dialog" aria-modal="true" aria-label="Profesor IA"><div className="h-full w-full max-w-xl overflow-y-auto bg-slate-950 p-4 shadow-2xl"><button className="mb-4 rounded-lg bg-white/10 px-4 py-2" onClick={() => setTeacherOpen(false)}>✕ Cerrar</button><TeacherPanel progress={progress} report={report} diagnosis={diagnosis} score={score} onApply={() => { const recommended = scores.find((item) => item.id === diagnosis?.nextRecommendedScoreId); if (recommended) selectScore(recommended, { mode: diagnosis?.recommendedMode, tempo: diagnosis?.recommendedTempoPercent }); }} onChat={(message) => sendTeacherChat(message, progress, { currentScore: score, lastReport: report })} /></div></div>}
       {tab === 'Cursos' && <CurriculumView progress={progress} scores={scores} onSelect={selectScore} onImport={(item) => setCustom((items) => [...items.filter((existing) => existing.id !== item.id), item])} onError={setError} />}
-      {tab === 'Gimnasio Infinito' && <GymView pressedPitches={pressed} lastNoteOn={lastNoteOn} onVirtualNote={virtualNote} sustain={sustain} onVirtualSustain={(down) => manager.current.emitVirtualSustain(down)} />}
+      {tab === 'Gimnasio' && <GymView pressedPitches={pressed} lastNoteOn={lastNoteOn} onVirtualNote={virtualNote} sustain={sustain} onVirtualSustain={(down) => manager.current.emitVirtualSustain(down)} />}
     </main>
   );
 }

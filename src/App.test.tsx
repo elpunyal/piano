@@ -4,15 +4,16 @@ vi.mock('./components/SheetMusicViewer', () => ({ default: () => <section aria-l
 import App from './App';
 
 describe('Piano Return Studio', () => {
-  it('renders the four tabs, intermediate opening score, lesson brief, and demo control', () => {
+  it('renders three tabs, intermediate opening score, lesson brief, and demo control', () => {
     render(<App />);
     expect(screen.getByText('Piano Return Studio')).toBeTruthy();
     const navigation = screen.getByRole('navigation', { name: 'Navegación principal' });
-    for (const label of [/^Estudio$/, /^Cursos$/, /^Gimnasio Infinito$/, /^Profesor IA$/]) {
+    for (const label of [/^Practicar$/, /^Cursos$/, /^Gimnasio$/]) {
       expect(within(navigation).getByRole('button', { name: label })).toBeTruthy();
     }
     expect(screen.getAllByText(/El Corsario en 6\/8/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Mini-clase del profesor').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Guía rápida de esta lección/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Profesor IA/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Escuchar Demo' })).toBeTruthy();
   });
 
@@ -22,24 +23,26 @@ describe('Piano Return Studio', () => {
     for (const title of ['Retorno Intermedio Acelerado', 'Cine Épico y Bandas Sonoras', 'Repertorio Clásico (Bach, Beethoven, Chopin)', 'Técnica Avanzada y Virtuosismo (Más Allá)']) {
       expect(screen.getByText(title)).toBeTruthy();
     }
-    fireEvent.click(screen.getAllByRole('button', { name: /Explorar curso y lecciones/i })[1]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Abrir curso/i })[1]);
     for (const title of [/El Corsario en 6\/8/, /Tormenta en Alta Mar/, /Balada Cinematográfica/, /Finale Sinfónico/]) expect(screen.getAllByText(title).length).toBeGreaterThan(0);
-    fireEvent.click(screen.getAllByRole('button', { name: /Iniciar Lección/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Practicar/i })[0]);
     expect(screen.getAllByRole('heading', { name: /El Corsario en 6\/8/ }).length).toBeGreaterThan(0);
   });
 
-  it('opens the Infinite Gym and its sight-reading and chord controls', () => {
+  it('opens the Gym and its sight-reading and chord controls', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /Gimnasio Infinito/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Gimnasio$/ }));
     expect(screen.getByRole('button', { name: /Lectura Relámpago/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Acordes e Inversiones/ })).toBeTruthy();
   });
 
   it('evaluates a Wait Mode take and renders the teacher diagnosis', async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Iniciar Práctica' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Finalizar y Evaluar' }));
-    await waitFor(() => expect(screen.getByText(/Tu precisión fue/)).toBeTruthy());
+    fireEvent.click(within(screen.getByRole('region', { name: 'Controles del estudio' })).getByRole('button', { name: 'Practicar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Evaluar toma' }));
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Profesor IA' })).toBeTruthy());
+    expect(screen.getByRole('button', { name: '✕ Cerrar' })).toBeTruthy();
+    expect(screen.getByText(/Tu precisión fue/)).toBeTruthy();
     expect(screen.getByText(/Vamos a reconstruir la fluidez|Buen avance/)).toBeTruthy();
   });
 });

@@ -1,4 +1,5 @@
-import { Layers, Music, Play, Repeat, RotateCcw, Sparkles, Square, Usb, Volume2, Wifi } from 'lucide-react';
+import { useState } from 'react';
+import { Layers, Music, Play, Repeat, RotateCcw, Settings, Sparkles, Square, Usb, Volume2, Wifi } from 'lucide-react';
 import type { Hand, MidiSourceStatus, PracticeMode } from '../types/music';
 
 export type StudioViewMode = 'dual' | 'sheet' | 'falling';
@@ -17,59 +18,27 @@ export interface PracticeControlsProps {
 }
 
 export default function PracticeControls(props: PracticeControlsProps) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const viewOptions: { value: StudioViewMode; label: string; icon: typeof Layers }[] = [
-    { value: 'dual', label: 'Dual', icon: Layers },
-    { value: 'sheet', label: 'Partitura', icon: Music },
-    { value: 'falling', label: 'Cascada', icon: Sparkles },
+    { value: 'dual', label: 'Dual', icon: Layers }, { value: 'sheet', label: 'Partitura', icon: Music }, { value: 'falling', label: 'Cascada', icon: Sparkles },
   ];
   const measures = Array.from({ length: Math.max(1, props.maxMeasure) }, (_, index) => index + 1);
-
-  return (
-    <section className="controls studio-controls" aria-label="Controles del estudio">
-      <div className="transport-row">
-        <button className={`demo-button ${props.demoPlaying ? 'is-playing' : ''}`} onClick={props.onToggleDemo}>
-          {props.demoPlaying ? <Square size={16} /> : <Volume2 size={17} />}{props.demoPlaying ? 'Parar Demo' : 'Escuchar Demo'}
-        </button>
-        <button className="primary-button practice-button" onClick={props.onStart}>
-          {props.running ? <><Square size={16} /> Finalizar y Evaluar</> : <><Play size={16} fill="currentColor" /> Iniciar Práctica</>}
-        </button>
-        <button className="reset-button" onClick={props.onReset} aria-label="Reiniciar"><RotateCcw size={16} /><span>Reiniciar</span></button>
-      </div>
-      <div className="control-section">
-        <div className="control-label">Visualización</div>
-        <div className="view-switcher" role="group" aria-label="Modo de visualización">
-          {viewOptions.map(({ value, label, icon: Icon }) => <button key={value} className={props.viewMode === value ? 'selected' : ''} aria-pressed={props.viewMode === value} onClick={() => props.setViewMode(value)}><Icon size={15} />{label}</button>)}
-        </div>
-      </div>
-      <div className="control-grid">
-        <div className="control-section">
-          <div className="control-label">Modo de práctica</div>
-          <div className="segmented-control"><button className={props.mode === 'wait' ? 'selected' : ''} onClick={() => props.setMode('wait')}>Espera</button><button className={props.mode === 'tempo' ? 'selected' : ''} onClick={() => props.setMode('tempo')}>Tempo</button></div>
-        </div>
-        <div className="control-section">
-          <div className="control-label">Manos</div>
-          <div className="segmented-control"><button className={props.hand === 'right' ? 'selected' : ''} onClick={() => props.setHand('right')}>MD</button><button className={props.hand === 'left' ? 'selected' : ''} onClick={() => props.setHand('left')}>MI</button><button className={props.hand === 'both' ? 'selected' : ''} onClick={() => props.setHand('both')}>Ambas</button></div>
-        </div>
-      </div>
-      <div className="control-section tempo-section">
-        <label className="tempo-label" htmlFor="studio-tempo">Tempo <strong>{Math.round(80 * props.tempo / 100)} <small>BPM</small></strong></label>
-        <input id="studio-tempo" type="range" min="50" max="120" value={props.tempo} onChange={(event) => props.setTempo(Number(event.target.value))} />
-        <div className="tempo-bounds"><span>50%</span><span>{props.tempo}%</span><span>120%</span></div>
-      </div>
-      <div className="toggle-row">
-        <label><input type="checkbox" checked={props.auto} onChange={(event) => props.setAuto(event.target.checked)} /><span><Sparkles size={15} /> Auto +5%</span></label>
-        <label><input type="checkbox" checked={props.metronome} onChange={(event) => props.setMetronome(event.target.checked)} /><span><Music size={15} /> Metrónomo</span></label>
-      </div>
-      <div className="control-section loop-section">
-        <div className="control-label"><Repeat size={14} /> Bucle A–B</div>
-        <div className="loop-selects"><label>A<select value={props.loop[0]} onChange={(event) => props.setLoop([Number(event.target.value), props.loop[1]])}>{measures.map((n) => <option key={n} value={n}>Compás {n}</option>)}</select></label><span>→</span><label>B<select value={props.loop[1]} onChange={(event) => props.setLoop([props.loop[0], Number(event.target.value)])}>{measures.map((n) => <option key={n} value={n}>Compás {n}</option>)}</select></label></div>
-      </div>
-      <div className="midi-strip">
-        <button className="midi-connect" onClick={props.connectMidi}><Usb size={15} /> Conectar MIDI</button>
-        <button className="midi-connect" onClick={props.connectBridge}><Wifi size={15} /> iPad · Wi-Fi</button>
-        <span className="midi-status"><i className={props.status?.connected ? 'connected' : ''} />{props.status?.message ?? 'MIDI desconectado'}</span>
-        {props.lan.map((address) => <small className="lan-address" key={address}>{address}</small>)}
-      </div>
-    </section>
-  );
+  return <section className="studio-controls rounded-2xl border border-white/10 bg-slate-900/80 p-4" aria-label="Controles del estudio">
+    <div className="flex flex-wrap items-center gap-2">
+      <button className="primary-button practice-button px-4" onClick={props.onStart}>{props.running ? <><Square size={16}/> Evaluar toma</> : <><Play size={16} fill="currentColor"/> Practicar</>}</button>
+      {props.running && <button className="reset-button" onClick={props.onReset} aria-label="Reiniciar"><RotateCcw size={16}/></button>}
+      <button className={`demo-button ${props.demoPlaying ? 'is-playing' : ''}`} onClick={props.onToggleDemo}>{props.demoPlaying ? <Square size={16}/> : <Volume2 size={17}/>} {props.demoPlaying ? 'Parar Demo' : 'Escuchar Demo'}</button>
+      <div className="segmented-control" role="group" aria-label="Modo de práctica"><button className={props.mode === 'wait' ? 'selected' : ''} onClick={() => props.setMode('wait')}>Espera</button><button className={props.mode === 'tempo' ? 'selected' : ''} onClick={() => props.setMode('tempo')}>Tempo</button></div>
+      <button className="midi-connect" onClick={() => setSettingsOpen(true)}>{props.status?.connected ? 'MIDI conectado' : 'Teclado: Táctil'}</button>
+      <button className="midi-connect" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((open) => !open)}><Settings size={15}/> Ajustes · {Math.round(80 * props.tempo / 100)} BPM · {props.hand === 'both' ? 'Ambas' : props.hand === 'right' ? 'MD' : 'MI'}</button>
+    </div>
+    {settingsOpen && <div className="mt-4 grid gap-4 rounded-xl border border-white/10 bg-slate-950/60 p-4">
+      <div className="control-section"><div className="control-label">Visualización</div><div className="view-switcher" role="group" aria-label="Modo de visualización">{viewOptions.map(({ value, label, icon: Icon }) => <button key={value} className={props.viewMode === value ? 'selected' : ''} aria-pressed={props.viewMode === value} onClick={() => props.setViewMode(value)}><Icon size={15}/>{label}</button>)}</div></div>
+      <div className="control-section tempo-section"><label className="tempo-label" htmlFor="studio-tempo">Tempo <strong>{Math.round(80 * props.tempo / 100)} <small>BPM</small></strong></label><input id="studio-tempo" type="range" min="50" max="120" value={props.tempo} onChange={(event) => props.setTempo(Number(event.target.value))}/><div className="tempo-bounds"><span>50%</span><span>{props.tempo}%</span><span>120%</span></div></div>
+      <div className="control-section"><div className="control-label">Manos</div><div className="segmented-control"><button className={props.hand === 'right' ? 'selected' : ''} onClick={() => props.setHand('right')}>MD</button><button className={props.hand === 'left' ? 'selected' : ''} onClick={() => props.setHand('left')}>MI</button><button className={props.hand === 'both' ? 'selected' : ''} onClick={() => props.setHand('both')}>Ambas</button></div></div>
+      <div className="toggle-row"><label><input type="checkbox" checked={props.auto} onChange={(event) => props.setAuto(event.target.checked)}/><span><Sparkles size={15}/> Auto +5%</span></label><label><input type="checkbox" checked={props.metronome} onChange={(event) => props.setMetronome(event.target.checked)}/><span><Music size={15}/> Metrónomo</span></label></div>
+      <div className="control-section loop-section"><div className="control-label"><Repeat size={14}/> Bucle A–B</div><div className="loop-selects"><label>A<select value={props.loop[0]} onChange={(event) => props.setLoop([Number(event.target.value), props.loop[1]])}>{measures.map((n) => <option key={n} value={n}>Compás {n}</option>)}</select></label><span>→</span><label>B<select value={props.loop[1]} onChange={(event) => props.setLoop([props.loop[0], Number(event.target.value)])}>{measures.map((n) => <option key={n} value={n}>Compás {n}</option>)}</select></label></div></div>
+      <div className="midi-strip"><button className="midi-connect" onClick={props.connectMidi}><Usb size={15}/> MIDI USB</button><button className="midi-connect" onClick={props.connectBridge}><Wifi size={15}/> Wi-Fi iPad</button><span className="midi-status"><i className={props.status?.connected ? 'connected' : ''}/>{props.status?.message ?? 'MIDI desconectado'}</span>{props.lan.map((address) => <small className="lan-address" key={address}>{address}</small>)}</div>
+    </div>}
+  </section>;
 }
