@@ -1,26 +1,31 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 vi.mock('./components/SheetMusicViewer', () => ({ default: () => <section aria-label="Partitura" /> }));
 import App from './App';
 
 describe('Piano Return Studio', () => {
-  it('renders the studio navigation, lesson brief, and demo control', () => {
+  it('renders the four tabs, intermediate opening score, lesson brief, and demo control', () => {
     render(<App />);
     expect(screen.getByText('Piano Return Studio')).toBeTruthy();
-    for (const label of ['Estudio', 'Curso y Clase de Hoy', 'Gimnasio Infinito', 'Profesor IA']) {
-      expect(screen.getByRole('button', { name: new RegExp(label) })).toBeTruthy();
+    const navigation = screen.getByRole('navigation', { name: 'Navegación principal' });
+    for (const label of [/^Estudio$/, /^Cursos$/, /^Gimnasio Infinito$/, /^Profesor IA$/]) {
+      expect(within(navigation).getByRole('button', { name: label })).toBeTruthy();
     }
+    expect(screen.getAllByText(/El Corsario en 6\/8/).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Mini-clase del profesor').length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Escuchar Demo' })).toBeTruthy();
   });
 
-  it('opens the curriculum and loads its score into the studio', () => {
+  it('opens the course catalog and syllabus, then starts a lesson in the studio', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /Curso y Clase de Hoy/ }));
-    expect(screen.getByText(/Tu Clase de Hoy/)).toBeTruthy();
-    expect(screen.getByText('Estudio épico en 6/8')).toBeTruthy();
-    fireEvent.click(screen.getAllByRole('button', { name: /Practicar/ }).find((button) => button.closest('article')?.textContent?.includes('Estudio épico en 6/8'))!);
-    expect(screen.getAllByRole('heading', { name: 'Estudio épico en 6/8' }).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: /^Cursos$/i }));
+    for (const title of ['Retorno Intermedio Acelerado', 'Cine Épico y Bandas Sonoras', 'Repertorio Clásico (Bach, Beethoven, Chopin)', 'Técnica Avanzada y Virtuosismo (Más Allá)']) {
+      expect(screen.getByText(title)).toBeTruthy();
+    }
+    fireEvent.click(screen.getAllByRole('button', { name: /Explorar curso y lecciones/i })[1]);
+    for (const title of [/El Corsario en 6\/8/, /Tormenta en Alta Mar/, /Balada Cinematográfica/, /Finale Sinfónico/]) expect(screen.getAllByText(title).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole('button', { name: /Iniciar Lección/i })[0]);
+    expect(screen.getAllByRole('heading', { name: /El Corsario en 6\/8/ }).length).toBeGreaterThan(0);
   });
 
   it('opens the Infinite Gym and its sight-reading and chord controls', () => {

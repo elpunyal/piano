@@ -31,10 +31,10 @@ function Staff({ pitch, clef, staffPosition }: { pitch: number; clef: 'treble' |
 
 export default function GymView({ pressedPitches, lastNoteOn, onVirtualNote, sustain, onVirtualSustain }: GymViewProps) {
   const [mode, setMode] = useState<'sight' | 'chord'>('sight');
-  const [difficulty, setDifficulty] = useState<1 | 2 | 3>(1);
-  const [clef, setClef] = useState<'treble' | 'bass' | 'grand'>('treble');
-  const [challenge, setChallenge] = useState(() => generateSightReadingChallenge(1, 'treble'));
-  const [chord, setChord] = useState(() => generateChordChallenge(1));
+  const [difficulty, setDifficulty] = useState<1 | 2 | 3>(2);
+  const [clef, setClef] = useState<'treble' | 'bass' | 'grand'>('grand');
+  const [challenge, setChallenge] = useState(() => generateSightReadingChallenge(2, 'grand'));
+  const [chord, setChord] = useState(() => generateChordChallenge(2));
   const [streak, setStreak] = useState(0);
   const [best, setBest] = useState(0);
   const [attempts, setAttempts] = useState(0);
