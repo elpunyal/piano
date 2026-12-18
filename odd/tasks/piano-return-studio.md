@@ -15,12 +15,12 @@ Delivery strategy: `ask-on-risk` | Forecast authored lines: ~2600 (6 work units)
 
 ## Tasks
 
-- [ ] **T1** (S1, S6) — Scaffold Vite + React + TypeScript + Tailwind + Vitest + PWA manifest and core domain types (`src/types/music.ts`) | Route: writer | Commit: pending
-- [ ] **T2** (S2, S3) — Implement MIDI input manager (Web MIDI + WebSocket + Virtual), PerformanceEvaluator (Wait Mode, pitch/timing/velocity/pedal CC64), and PianoAudioEngine with unit tests | Route: writer | Commit: pending
-- [ ] **T3** (S4, S5) — Implement PianoTeacherEngine (diagnostic, mastery progression, surgical Spanish feedback, LLM client) and complete MusicXML curriculum + MusicXML/MIDI importer with unit tests | Route: writer | Commit: pending
-- [ ] **T4** (S2, S4, S7) — Implement Node/TypeScript backend (`server/`) with WebSocket MIDI bridge for iPad Safari and `/api/teacher/*` LLM proxy (Gemini/Claude/OpenAI/Ollama + fallback) with unit tests | Route: writer | Commit: pending
-- [ ] **T5** (S1, S2, S3, S4, S5) — Build iPad-first interactive UI (OSMD sheet music viewer, virtual keyboard, practice controls, AI teacher panel, diagnostic flow, curriculum & importer) wired end-to-end | Route: writer | Commit: pending
-- [ ] **T6** (S6, S7) — Write `README.md` and `docs/ARQUITECTURA.md` with iPad setup guide, verify full build/test suite and smoke-test in browser | Route: writer + verify | Commit: pending
+- [x] **T1** (S1, S6) — Scaffold Vite + React + TypeScript + Tailwind + Vitest + PWA manifest and core domain types (`src/types/music.ts`) | Route: writer | Commit: fbe4ab7 (Risk: none)
+- [x] **T2** (S2, S3) — Implement MIDI input manager (Web MIDI + WebSocket + Virtual), PerformanceEvaluator (Wait Mode, pitch/timing/velocity/pedal CC64), and PianoAudioEngine with unit tests | Route: writer | Commit: 224aea5, 0c2699c (Risk: none)
+- [x] **T3** (S4, S5) — Implement PianoTeacherEngine (diagnostic, mastery progression, surgical Spanish feedback, LLM client) and complete MusicXML curriculum + MusicXML/MIDI importer with unit tests | Route: writer | Commit: 311ce38, 0c2699c (Risk: none)
+- [x] **T4** (S2, S4, S7) — Implement Node/TypeScript backend (`server/`) with WebSocket MIDI bridge for iPad Safari and `/api/teacher/*` LLM proxy (Gemini/Claude/OpenAI/Ollama + fallback) with unit tests | Route: writer | Commit: 301e425 (Risk: none)
+- [x] **T5** (S1, S2, S3, S4, S5) — Build iPad-first interactive UI (OSMD sheet music viewer, virtual keyboard, practice controls, AI teacher panel, diagnostic flow, curriculum & importer) wired end-to-end | Route: writer | Commit: e1bf00b (Risk: none)
+- [x] **T6** (S6, S7) — Write `README.md` and `docs/ARQUITECTURA.md` with iPad setup guide, verify full build/test suite and smoke-test in browser | Route: writer + verify | Commit: pending (Risk: none)
 
 ## Log
 
