@@ -1,7 +1,7 @@
 /** MIDI input message category. */
 export type MidiMessageType = 'noteon' | 'noteoff' | 'cc';
 /** Normalized MIDI event; pitch, velocity and channel use MIDI's zero-based values. */
-export interface MidiEvent { type: MidiMessageType; pitch: number; velocity: number; timestamp: number; channel: number; ccNumber?: number; ccValue?: number; source: 'webmidi' | 'websocket' | 'virtual'; }
+export interface MidiEvent { type: MidiMessageType; pitch: number; velocity: number; timestamp: number; channel: number; ccNumber?: number; ccValue?: number; source: 'webmidi' | 'websocket' | 'virtual' | 'microphone'; }
 export interface MidiSourceStatus { source: MidiEvent['source']; connected: boolean; message?: string; }
 export type Hand = 'right' | 'left' | 'both';
 export type PracticeMode = 'wait' | 'tempo';

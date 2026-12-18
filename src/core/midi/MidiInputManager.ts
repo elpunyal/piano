@@ -1,4 +1,5 @@
 import type { MidiEvent, MidiSourceStatus } from '../../types/music';
+import { MicrophonePitchTracker } from './MicrophonePitchDetector';
 
 export function parseRawMidiMessage(data: Uint8Array, timestamp: number, source: MidiEvent['source']): MidiEvent | null {
   if (!(data instanceof Uint8Array) || data.length < 1 || !Number.isFinite(timestamp)) return null;
@@ -18,6 +19,7 @@ export class MidiInputManager {
   private socket: WebSocket | null = null;
   private notes = new Set<number>();
   private sustain = false;
+  private microphone = new MicrophonePitchTracker();
   onEvent(cb: (event: MidiEvent) => void): () => void { this.eventListeners.add(cb); return () => this.eventListeners.delete(cb); }
   onStatusChange(cb: StatusCallback): () => void { this.statusListeners.add(cb); return () => this.statusListeners.delete(cb); }
   private status(source: MidiEvent['source'], connected: boolean, message?: string) { const value = { source, connected, message }; this.statusListeners.forEach(cb => cb(value)); }
@@ -37,5 +39,7 @@ export class MidiInputManager {
   emitVirtualNoteOn(pitch: number, velocity = 100): void { this.emit({ type: 'noteon', pitch, velocity, timestamp: Date.now(), channel: 0, source: 'virtual' }); }
   emitVirtualNoteOff(pitch: number): void { this.emit({ type: 'noteoff', pitch, velocity: 0, timestamp: Date.now(), channel: 0, source: 'virtual' }); }
   emitVirtualSustain(down: boolean): void { this.emit({ type: 'cc', pitch: 0, velocity: down ? 127 : 0, timestamp: Date.now(), channel: 0, ccNumber: 64, ccValue: down ? 127 : 0, source: 'virtual' }); }
-  disconnectAll(): void { this.cleanups.splice(0).forEach(fn => fn()); if (this.socket) { this.socket.onclose = null; this.socket.close(); this.socket = null; } this.notes.clear(); this.sustain = false; }
+  async connectMicrophone(): Promise<void> { await this.microphone.start(event => this.emit(event), status => this.status(status.source, status.connected, status.message)); }
+  stopMicrophone(): void { this.microphone.stop(); }
+  disconnectAll(): void { this.stopMicrophone(); this.cleanups.splice(0).forEach(fn => fn()); if (this.socket) { this.socket.onclose = null; this.socket.close(); this.socket = null; } this.notes.clear(); this.sustain = false; }
 }

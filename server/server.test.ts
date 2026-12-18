@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createServer, type Server } from 'node:http';
+import { mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { once } from 'node:events';
 import WebSocket from 'ws';
 import { createApp } from './app.js';
@@ -36,6 +39,18 @@ describe('HTTP API and MIDI bridge', () => {
   });
   afterAll(async()=>{ hub.close(); server.close(); await once(server,'close'); });
   it('health exposes expected fields',async()=>{const r=await fetch(`${base}/api/health`);const j=await r.json() as any;expect(j).toMatchObject({ok:true,llm:expect.any(Object),midiClients:0,lanAddresses:expect.any(Array)});});
+  it('reads and writes progress state using an isolated file',async()=>{
+    const directory=mkdtempSync(path.join(os.tmpdir(),'piano-state-'));
+    const stateServer=createServer();const stateHub=new MidiBridgeHub(stateServer);stateServer.on('request',createApp(stateHub,{stateFilePath:path.join(directory,'.piano-state.json')}));
+    try {
+      stateServer.listen(0,'127.0.0.1');await once(stateServer,'listening');const address=stateServer.address();if(!address||typeof address==='string')throw Error('no address');const stateBase=`http://127.0.0.1:${address.port}`;
+      expect(await (await fetch(`${stateBase}/api/state`)).json()).toEqual({state:null});
+      const saved={activeScoreId:'c1-arpeggios-dm',progress:{completedScoreIds:['c1-hanon-virtuoso']},welcomeDismissed:true};
+      const put=await fetch(`${stateBase}/api/state`,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(saved)});
+      expect(put.status).toBe(200);expect(await put.json()).toMatchObject({ok:true,state:saved});
+      expect(await (await fetch(`${stateBase}/api/state`)).json()).toMatchObject({state:saved});
+    } finally {stateHub.close();stateServer.close();await once(stateServer,'close');rmSync(directory,{recursive:true,force:true});}
+  });
   it('feedback uses local fallback and chat returns Spanish fallback',async()=>{
     process.env.LLM_PROVIDER='none';
     const feedback=await fetch(`${base}/api/teacher/feedback`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({localDiagnosis:'Sigue practicando'})});expect(await feedback.json()).toEqual({source:'local',diagnosis:'Sigue practicando'});

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Layers, Music, Play, Repeat, RotateCcw, Settings, Sparkles, Square, Usb, Volume2, Wifi } from 'lucide-react';
+import { Layers, Mic, MicOff, Music, Play, Repeat, RotateCcw, Settings, Sparkles, Square, Usb, Volume2, Wifi } from 'lucide-react';
 import type { Hand, MidiSourceStatus, PracticeMode } from '../types/music';
 
 export type StudioViewMode = 'dual' | 'sheet' | 'falling';
@@ -13,7 +13,7 @@ export interface PracticeControlsProps {
   auto: boolean; setAuto: (v: boolean) => void;
   metronome: boolean; setMetronome: (v: boolean) => void;
   loop: [number, number]; maxMeasure: number; setLoop: (v: [number, number]) => void;
-  connectMidi: () => void; connectBridge: () => void;
+  connectMidi: () => void; connectBridge: () => void; micActive: boolean; onToggleMic: () => void;
   status?: MidiSourceStatus; lan: string[];
 }
 
@@ -29,6 +29,7 @@ export default function PracticeControls(props: PracticeControlsProps) {
       {props.running && <button className="reset-button" onClick={props.onReset} aria-label="Reiniciar"><RotateCcw size={16}/></button>}
       <button className={`demo-button ${props.demoPlaying ? 'is-playing' : ''}`} onClick={props.onToggleDemo}>{props.demoPlaying ? <Square size={16}/> : <Volume2 size={17}/>} {props.demoPlaying ? 'Parar Demo' : 'Escuchar Demo'}</button>
       <div className="segmented-control" role="group" aria-label="Modo de práctica"><button className={props.mode === 'wait' ? 'selected' : ''} onClick={() => props.setMode('wait')}>Espera</button><button className={props.mode === 'tempo' ? 'selected' : ''} onClick={() => props.setMode('tempo')}>Tempo</button></div>
+      <button className={`midi-connect ${props.micActive ? 'bg-emerald-500/20 text-emerald-800 shadow-[0_0_12px_rgba(16,185,129,.35)]' : ''}`} onClick={props.onToggleMic}>{props.micActive ? <Mic size={15}/> : <MicOff size={15}/>} Micrófono (sin cable)</button>
       <button className="midi-connect" onClick={() => setSettingsOpen(true)}>{props.status?.connected ? 'MIDI conectado' : 'Teclado: Táctil'}</button>
       <button className="midi-connect" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((open) => !open)}><Settings size={15}/> Ajustes · {Math.round(80 * props.tempo / 100)} BPM · {props.hand === 'both' ? 'Ambas' : props.hand === 'right' ? 'MD' : 'MI'}</button>
     </div>
@@ -38,7 +39,7 @@ export default function PracticeControls(props: PracticeControlsProps) {
       <div className="control-section"><div className="control-label">Manos</div><div className="segmented-control"><button className={props.hand === 'right' ? 'selected' : ''} onClick={() => props.setHand('right')}>MD</button><button className={props.hand === 'left' ? 'selected' : ''} onClick={() => props.setHand('left')}>MI</button><button className={props.hand === 'both' ? 'selected' : ''} onClick={() => props.setHand('both')}>Ambas</button></div></div>
       <div className="toggle-row"><label><input type="checkbox" checked={props.auto} onChange={(event) => props.setAuto(event.target.checked)}/><span><Sparkles size={15}/> Auto +5%</span></label><label><input type="checkbox" checked={props.metronome} onChange={(event) => props.setMetronome(event.target.checked)}/><span><Music size={15}/> Metrónomo</span></label></div>
       <div className="control-section loop-section"><div className="control-label"><Repeat size={14}/> Bucle A–B</div><div className="loop-selects"><label>A<select value={props.loop[0]} onChange={(event) => props.setLoop([Number(event.target.value), props.loop[1]])}>{measures.map((n) => <option key={n} value={n}>Compás {n}</option>)}</select></label><span>→</span><label>B<select value={props.loop[1]} onChange={(event) => props.setLoop([props.loop[0], Number(event.target.value)])}>{measures.map((n) => <option key={n} value={n}>Compás {n}</option>)}</select></label></div></div>
-      <div className="midi-strip"><button className="midi-connect" onClick={props.connectMidi}><Usb size={15}/> MIDI USB</button><button className="midi-connect" onClick={props.connectBridge}><Wifi size={15}/> Wi-Fi iPad</button><span className="midi-status"><i className={props.status?.connected ? 'connected' : ''}/>{props.status?.message ?? 'MIDI desconectado'}</span>{props.lan.map((address) => <small className="lan-address" key={address}>{address}</small>)}</div>
+      <div className="midi-strip"><button className="midi-connect" onClick={props.connectMidi}><Usb size={15}/> MIDI USB</button><button className="midi-connect" onClick={props.connectBridge}><Wifi size={15}/> Wi-Fi iPad</button><button className={`midi-connect ${props.micActive ? 'bg-emerald-500/20 text-emerald-800 shadow-[0_0_12px_rgba(16,185,129,.35)]' : ''}`} onClick={props.onToggleMic}>{props.micActive ? <Mic size={15}/> : <MicOff size={15}/>} Micrófono (sin cable)</button><span className="midi-status"><i className={props.status?.connected ? 'connected' : ''}/>{props.status?.message ?? 'MIDI desconectado'}</span>{props.lan.map((address) => <small className="lan-address" key={address}>{address}</small>)}</div>
     </div>}
   </section>;
 }

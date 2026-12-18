@@ -2,8 +2,31 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 vi.mock('./components/SheetMusicViewer', () => ({ default: () => <section aria-label="Partitura" /> }));
 import App from './App';
+import LessonStepper from './components/LessonStepper';
 
 describe('Piano Return Studio', () => {
+  it('renders the four guided lesson steps', () => {
+    render(<LessonStepper hasHeardDemo={false} hasPracticedWait={false} hasPassedTempo={false} hasDiagnosis={false} micActive={false} hand="both" onPlayDemo={vi.fn()} onStartWait={vi.fn()} onStartTempo={vi.fn()} onOpenTeacher={vi.fn()} onSetRightHand={vi.fn()} />);
+    for (const label of ['1. Escuchar Demo', '2. Aprender en Espera', '3. Fluidez a Tempo', '4. Revisar con Profesor']) expect(screen.getByText(label)).toBeTruthy();
+  });
+
+  it('offers the welcome banner two clean starting paths', () => {
+    localStorage.clear();
+    render(<App />);
+    expect(screen.getByText('¡Bienvenido de vuelta al piano! Elegí cómo arrancar tu primera sesión:')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Empezar por Curso 1/ }));
+    expect(screen.queryByText('¡Bienvenido de vuelta al piano! Elegí cómo arrancar tu primera sesión:')).toBeNull();
+    expect(screen.getAllByRole('heading', { name: /Lección 1\.1/ }).length).toBeGreaterThan(0);
+    expect(localStorage.getItem('piano-welcome-dismissed')).toBe('true');
+  });
+  it('restores the saved active lesson from localStorage on mount', () => {
+    localStorage.clear();
+    localStorage.setItem('piano-active-score-id', 'c1-arpeggios-dm');
+    render(<App />);
+    expect(screen.getAllByRole('heading', { name: /Lección 1\.2 — Arpegios Extendidos en Re y Sol Menor/ }).length).toBeGreaterThan(0);
+    localStorage.removeItem('piano-active-score-id');
+  });
+
   it('renders three tabs, intermediate opening score, lesson brief, and demo control', () => {
     render(<App />);
     expect(screen.getByText('Piano Return Studio')).toBeTruthy();

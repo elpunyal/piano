@@ -17,6 +17,7 @@ import CurriculumView from './components/CurriculumView';
 import FallingNotesCanvas from './components/FallingNotesCanvas';
 import LessonBriefCard from './components/LessonBriefCard';
 import GymView from './components/GymView';
+import LessonStepper from './components/LessonStepper';
 
 type StudioTab = 'Practicar' | 'Cursos' | 'Gimnasio';
 
@@ -33,7 +34,11 @@ export default function App() {
   const [progress, setProgress] = useState<StudentProgress>(() => readStored('piano-progress', createInitialProgress));
   const [custom, setCustom] = useState<ScoreData[]>(() => readStored('piano-custom-scores', () => []));
   const [generatedGuides, setGeneratedGuides] = useState<Record<string, LessonGuide>>(() => readStored('piano-generated-guides', () => ({})));
-  const [score, setScore] = useState(ALL_SCORES.find((item) => item.id === DEFAULT_START_SCORE_ID) ?? ALL_SCORES[0]);
+  const [score, setScore] = useState(() => {
+    const savedId = localStorage.getItem('piano-active-score-id');
+    const availableScores = [...ALL_SCORES, ...readStored<ScoreData[]>('piano-custom-scores', () => [])];
+    return availableScores.find((item) => item.id === savedId) ?? availableScores.find((item) => item.id === DEFAULT_START_SCORE_ID) ?? ALL_SCORES[0];
+  });
   const [tab, setTab] = useState<StudioTab>('Practicar');
   const [teacherOpen, setTeacherOpen] = useState(false);
   const [mode, setMode] = useState<PracticeMode>('wait');
@@ -49,7 +54,12 @@ export default function App() {
   const [sustain, setSustain] = useState(false);
   const [report, setReport] = useState<PerformanceReport | null>(null);
   const [diagnosis, setDiagnosis] = useState<TeacherDiagnosis | null>(null);
+  const [welcomeDismissed, setWelcomeDismissed] = useState(() => localStorage.getItem('piano-welcome-dismissed') === 'true');
+  const [lessonProgress, setLessonProgress] = useState<Record<string, { hasHeardDemo: boolean; hasPracticedWait: boolean; hasPassedTempo: boolean }>>({});
   const [status, setStatus] = useState<MidiSourceStatus>();
+  const [micActive, setMicActive] = useState(false);
+  const [stateSynced, setStateSynced] = useState(false);
+  const hydrated = useRef(false);
   const [lan, setLan] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [beatPulse, setBeatPulse] = useState(false);
@@ -88,6 +98,32 @@ export default function App() {
   const currentBeat = demoPlaying ? demoBeat : mode === 'wait' ? currentStep?.startBeat ?? 0 : elapsedBeat;
 
   useEffect(() => {
+    let cancelled = false;
+    fetch('/api/state').then((response) => response.json()).then((data: { state?: { progress?: StudentProgress; activeScoreId?: string; customScores?: ScoreData[]; generatedGuides?: Record<string, LessonGuide>; welcomeDismissed?: boolean } | null }) => {
+      if (cancelled) return;
+      if (data.state) {
+        const state = data.state;
+        if (state.progress) setProgress(state.progress);
+        if (state.customScores) setCustom(state.customScores);
+        if (state.generatedGuides) setGeneratedGuides(state.generatedGuides);
+        if (state.welcomeDismissed !== undefined) setWelcomeDismissed(state.welcomeDismissed);
+        if (state.activeScoreId) {
+          const savedScore = [...ALL_SCORES, ...(state.customScores ?? [])].find((item) => item.id === state.activeScoreId);
+          if (savedScore) setScore(savedScore);
+        }
+      }
+      hydrated.current = true;
+    }).catch(() => { hydrated.current = true; });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem('piano-active-score-id', score.id);
+  }, [score.id]);
+  useEffect(() => {
+    localStorage.setItem('piano-welcome-dismissed', String(welcomeDismissed));
+  }, [welcomeDismissed]);
+  useEffect(() => {
     localStorage.setItem('piano-progress', JSON.stringify(progress));
   }, [progress]);
   useEffect(() => {
@@ -96,6 +132,17 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('piano-generated-guides', JSON.stringify(generatedGuides));
   }, [generatedGuides]);
+
+  useEffect(() => {
+    if (!hydrated.current) return;
+    setStateSynced(false);
+    const timer = window.setTimeout(() => {
+      void fetch('/api/state', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ progress, activeScoreId: score.id, customScores: custom, generatedGuides, welcomeDismissed }) })
+        .then((response) => { if (!response.ok) throw new Error('State sync failed'); setStateSynced(true); })
+        .catch(() => setStateSynced(false));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [progress, score.id, custom, generatedGuides, welcomeDismissed]);
 
   function stopDemo() {
     demoPlayer.current?.stop();
@@ -107,6 +154,7 @@ export default function App() {
     if (!running) return;
     const result = evaluatePerformance({ score, playedNotes: played.current, pedalEvents: pedals.current, mode, tempoPercent: tempo, handFilter: hand, loopRange: { startMeasure: loop[0], endMeasure: loop[1] } });
     setReport(result);
+    setLessonProgress((items) => ({ ...items, [score.id]: { ...(items[score.id] ?? { hasHeardDemo: false, hasPracticedWait: false, hasPassedTempo: false }), hasPracticedWait: items[score.id]?.hasPracticedWait || mode === 'wait', hasPassedTempo: items[score.id]?.hasPassedTempo || (mode === 'tempo' && result.passed) } }));
     const updatedProgress = applyPerformanceToProgress(progress, result, score);
     setProgress(updatedProgress);
     setRunning(false);
@@ -115,7 +163,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    const removeStatus = manager.current.onStatusChange(setStatus);
+    const removeStatus = manager.current.onStatusChange((value) => { setStatus(value); if (value.source === 'microphone') setMicActive(value.connected); });
     const removeEvents = manager.current.onEvent((event) => {
       if (event.type === 'noteon') {
         setPressed((notes) => notes.includes(event.pitch) ? notes : [...notes, event.pitch]);
@@ -188,6 +236,11 @@ export default function App() {
     audio.current.stopAll();
   }
 
+  function toggleMic() {
+    if (micActive) manager.current.stopMicrophone();
+    else void manager.current.connectMicrophone();
+  }
+
   function virtualNote(pitch: number, on: boolean) {
     if (on) manager.current.emitVirtualNoteOn(pitch);
     else manager.current.emitVirtualNoteOff(pitch);
@@ -199,6 +252,7 @@ export default function App() {
       return;
     }
     if (running) reset();
+    setLessonProgress((items) => ({ ...items, [score.id]: { ...(items[score.id] ?? { hasHeardDemo: false, hasPracticedWait: false, hasPassedTempo: false }), hasHeardDemo: true } }));
     void audio.current.init();
     demoPlayer.current?.play({
       score,
@@ -261,6 +315,7 @@ export default function App() {
           </div>
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => setTeacherOpen(true)} className="relative rounded-full border border-[#93adc5] bg-[#b2c4d6] px-4 py-2 text-sm font-semibold text-slate-800">Profesor IA{diagnosis && !teacherOpen && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-300" aria-label="Nuevo diagnóstico"/>}</button>
+            {stateSynced && <span className="rounded-full border border-[#bdd0e3] bg-[#e4eef7] px-2 py-1 text-[10px] font-medium text-slate-600">Guardado ✓</span>}
             <span className="rounded-full border border-[#bdd0e3] bg-[#e4eef7] px-3 py-2 text-xs font-semibold text-amber-900">{progress.currentLevelLabel}</span>
             <span className="rounded-full bg-[#b2c4d6] px-3 py-2 text-xs text-slate-600">{progress.completedScoreIds.length}/{ALL_SCORES.length} partituras</span>
           </div>
@@ -272,13 +327,15 @@ export default function App() {
       {error && <div role="alert" className="mx-auto mt-4 max-w-7xl rounded-xl bg-rose-400/15 p-4 text-rose-200">{error}<button onClick={() => setError('')} className="ml-4 underline">Cerrar</button></div>}
 
       {tab === 'Practicar' && <div className="mx-auto max-w-[1600px] space-y-4 p-4 lg:p-8">
+        {progress.completedScoreIds.length === 0 && !welcomeDismissed && <section className="relative rounded-2xl border border-[#93adc5] bg-[#cedceb] p-5 pr-14 text-slate-800 shadow-sm"><button type="button" aria-label="Cerrar bienvenida" onClick={() => { localStorage.setItem('piano-welcome-dismissed', 'true'); setWelcomeDismissed(true); }} className="absolute right-3 top-3 rounded-lg bg-[#bacce0] px-3 py-2">✕</button><h2 className="text-xl font-black">¡Bienvenido de vuelta al piano! Elegí cómo arrancar tu primera sesión:</h2><div className="mt-4 flex flex-wrap gap-3"><button type="button" onClick={() => { const selected = scores.find((item) => item.id === 'c1-hanon-virtuoso'); if (selected) selectScore(selected); localStorage.setItem('piano-welcome-dismissed', 'true'); setWelcomeDismissed(true); }} className="rounded-xl bg-sky-700 px-4 py-3 font-bold text-white">Empezar por Curso 1 (Retorno guiado)</button><button type="button" onClick={() => { const selected = scores.find((item) => item.id === 'c2-corsair-main'); if (selected) selectScore(selected); localStorage.setItem('piano-welcome-dismissed', 'true'); setWelcomeDismissed(true); }} className="rounded-xl bg-sky-700 px-4 py-3 font-bold text-white">Arrancar con El Corsario en 6/8 (Épico)</button></div><p className="mt-3 text-sm">Sin cable: tocá Micrófono arriba. Con cable USB-B: Ajustes → Conectar USB MIDI.</p></section>}
         <section className="min-w-0 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
             <div className="flex items-center gap-3"><span className="rounded-full bg-sky-300/10 px-3 py-1 text-xs text-sky-200">{score.moduleId === 'generated' ? 'Entrenamiento Infinito' : COURSES.find((course) => course.scoreIds.includes(score.id))?.title ?? 'Partitura'}</span><h2 className="text-lg font-bold">{score.title}</h2></div>
             <div className="flex flex-wrap items-center gap-3"><div className="flex items-center gap-3 rounded-2xl bg-slate-950/70 px-4 py-3"><span className={`h-3 w-3 rounded-full ${running && mode === 'tempo' && beatPulse ? 'bg-amber-300 shadow-[0_0_16px_4px_rgba(252,211,77,.6)]' : 'bg-amber-300/60'}`} /><strong>{Math.round(score.tempoBpm * tempo / 100)} BPM</strong></div>{(() => { const courseIndex = COURSES.findIndex((course) => course.scoreIds.includes(score.id)); const course = COURSES[courseIndex]; if (!course) return score.moduleId === 'generated' ? <button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button> : null; const scoreIndex = course.scoreIds.indexOf(score.id); const nextId = course.scoreIds[scoreIndex + 1] ?? COURSES[courseIndex + 1]?.scoreIds[0]; const next = scores.find((item) => item.id === nextId); return <><span className="rounded-full border border-[#93adc5] bg-[#bacce0] px-3 py-2 text-xs font-semibold text-slate-800">Curso {course.order} · {course.title}</span>{next ? <button onClick={() => selectScore(next)} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Siguiente lección →</button> : <button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button>}</>; })()}</div>
           </div>
           <LessonBriefCard score={score} guideOverride={generatedGuides[score.id]} />
-          <PracticeControls running={running} onStart={start} onReset={reset} demoPlaying={demoPlaying} onToggleDemo={toggleDemo} viewMode={viewMode} setViewMode={setViewMode} mode={mode} setMode={setMode} hand={hand} setHand={setHand} tempo={tempo} setTempo={setTempo} auto={auto} setAuto={setAuto} metronome={metronome} setMetronome={setMetronome} loop={loop} maxMeasure={score.totalMeasures} setLoop={setLoop} connectMidi={() => void manager.current.connectWebMidi()} connectBridge={() => manager.current.connectWebSocket(`ws://${location.hostname}:3001/ws/midi`)} status={status} lan={lan} />
+          <PracticeControls running={running} onStart={start} onReset={reset} demoPlaying={demoPlaying} onToggleDemo={toggleDemo} viewMode={viewMode} setViewMode={setViewMode} mode={mode} setMode={setMode} hand={hand} setHand={setHand} tempo={tempo} setTempo={setTempo} auto={auto} setAuto={setAuto} metronome={metronome} setMetronome={setMetronome} loop={loop} maxMeasure={score.totalMeasures} setLoop={setLoop} connectMidi={() => void manager.current.connectWebMidi()} connectBridge={() => manager.current.connectWebSocket(`ws://${location.hostname}:3001/ws/midi`)} micActive={micActive} onToggleMic={toggleMic} status={status} lan={lan} />
+          <LessonStepper hasHeardDemo={lessonProgress[score.id]?.hasHeardDemo ?? false} hasPracticedWait={lessonProgress[score.id]?.hasPracticedWait ?? false} hasPassedTempo={lessonProgress[score.id]?.hasPassedTempo ?? false} hasDiagnosis={Boolean(diagnosis)} micActive={micActive} hand={hand} onPlayDemo={toggleDemo} onStartWait={() => { setMode('wait'); start(); }} onStartTempo={() => { setMode('tempo'); if (tempo >= 100) setTempo(80); start(); }} onOpenTeacher={() => setTeacherOpen(true)} onSetRightHand={() => setHand('right')} />
           {viewMode !== 'falling' && <SheetMusicViewer score={score} step={step} loop={loop} currentExpected={currentExpectedNotes} isDemoPlaying={demoPlaying} />}
           {viewMode !== 'sheet' && <FallingNotesCanvas notes={score.expectedNotes.filter((note) => hand === 'both' || note.hand === hand || note.hand === 'both')} currentBeat={currentBeat} active={running || demoPlaying} />}
           <VirtualKeyboard pressed={pressed} expected={currentExpectedNotes} demoPitches={demoActivePitches} sustain={sustain} onNote={virtualNote} onSustain={(down) => manager.current.emitVirtualSustain(down)} />
