@@ -59,6 +59,7 @@ export default function App() {
   const [status, setStatus] = useState<MidiSourceStatus>();
   const [micActive, setMicActive] = useState(false);
   const [stateSynced, setStateSynced] = useState(false);
+  const [localOnly, setLocalOnly] = useState(false);
   const hydrated = useRef(false);
   const [lan, setLan] = useState<string[]>([]);
   const [error, setError] = useState('');
@@ -138,8 +139,8 @@ export default function App() {
     setStateSynced(false);
     const timer = window.setTimeout(() => {
       void fetch('/api/state', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ progress, activeScoreId: score.id, customScores: custom, generatedGuides, welcomeDismissed }) })
-        .then((response) => { if (!response.ok) throw new Error('State sync failed'); setStateSynced(true); })
-        .catch(() => setStateSynced(false));
+        .then((response) => { if (!response.ok) throw new Error('State sync failed'); setLocalOnly(false); setStateSynced(true); })
+        .catch(() => { setLocalOnly(true); setStateSynced(true); });
     }, 250);
     return () => window.clearTimeout(timer);
   }, [progress, score.id, custom, generatedGuides, welcomeDismissed]);
@@ -315,7 +316,7 @@ export default function App() {
           </div>
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => setTeacherOpen(true)} className="relative rounded-full border border-[#93adc5] bg-[#b2c4d6] px-4 py-2 text-sm font-semibold text-slate-800">Profesor IA{diagnosis && !teacherOpen && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-300" aria-label="Nuevo diagnóstico"/>}</button>
-            {stateSynced && <span className="rounded-full border border-[#bdd0e3] bg-[#e4eef7] px-2 py-1 text-[10px] font-medium text-slate-600">Guardado ✓</span>}
+            {stateSynced && <span className="rounded-full border border-[#bdd0e3] bg-[#e4eef7] px-2 py-1 text-[10px] font-medium text-slate-600">{localOnly ? 'Guardado en dispositivo ✓' : 'Guardado ✓'}</span>}
             <span className="rounded-full border border-[#bdd0e3] bg-[#e4eef7] px-3 py-2 text-xs font-semibold text-amber-900">{progress.currentLevelLabel}</span>
             <span className="rounded-full bg-[#b2c4d6] px-3 py-2 text-xs text-slate-600">{progress.completedScoreIds.length}/{ALL_SCORES.length} partituras</span>
           </div>
