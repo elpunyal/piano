@@ -20,6 +20,27 @@ describe('curriculum', () => {
       expect([1, 2, 3, 4, 5]).toContain(score.difficulty);
     }
   });
+  it('synchronizes both MusicXML staves and encodes simultaneous notes as chords', () => {
+    const first = ALL_SCORES.find(({ title }) => title.startsWith('Lección 1.1'))!;
+    for (const score of ALL_SCORES) {
+      const document = new DOMParser().parseFromString(score.musicXml, 'application/xml');
+      const measures = [...document.querySelectorAll('score-partwise part measure')];
+      measures.forEach((measure) => {
+        const voices = [...measure.querySelectorAll('note voice')].map((voice) => voice.textContent);
+        if (!voices.includes('1') || !voices.includes('2')) return;
+        const backup = measure.querySelector('backup > duration');
+        expect(backup, `${score.id} measure ${measure.getAttribute('number')}`).not.toBeNull();
+        const rightDuration = [...measure.querySelectorAll('note')]
+          .filter((note) => note.querySelector('voice')?.textContent === '1' && !note.querySelector('chord'))
+          .reduce((total, note) => total + Number(note.querySelector('duration')?.textContent), 0);
+        expect(Number(backup!.textContent)).toBe(rightDuration);
+        if (score === first) expect(Number(backup!.textContent)).toBe(48);
+      });
+    }
+    const octaveScore = ALL_SCORES.find(({ id }) => id.includes('octaves'))!;
+    const octaveDocument = new DOMParser().parseFromString(octaveScore.musicXml, 'application/xml');
+    expect(octaveDocument.querySelector('note chord')).not.toBeNull();
+  });
   it('estimates practice time for every built-in score and provides generated and imported fallbacks', () => {
     for (const course of COURSES) {
       const mappedIds = Object.keys(COURSE_ESTIMATES[course.id] ?? {}).sort();

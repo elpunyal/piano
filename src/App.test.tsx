@@ -84,7 +84,7 @@ describe('Piano Return Studio', () => {
     localStorage.clear();
     render(<App />);
     const versionBadge = screen.getByLabelText(`Versión ${APP_VERSION}`);
-    expect(versionBadge.textContent).toBe('v1.5');
+    expect(versionBadge.textContent).toBe('v1.6');
     expect(versionBadge.closest('header')).toBeTruthy();
   });
 

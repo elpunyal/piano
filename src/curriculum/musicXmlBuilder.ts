@@ -42,7 +42,7 @@ export function buildMusicXml(measures: XmlMeasure[], options: MusicXmlOptions):
   const denominator = options.timeSignature?.denominator ?? 4;
   const divisions = 12;
   const xmlMeasures = measures.map((measure, measureIndex) => {
-    const noteXml = measure.notes.map((note, noteIndex) => {
+    measure.notes.forEach((note, noteIndex) => {
       expectedNotes.push({
         id: `m${measureIndex + 1}-n${noteIndex}`,
         pitch: note.pitch,
@@ -54,11 +54,27 @@ export function buildMusicXml(measures: XmlMeasure[], options: MusicXmlOptions):
         fingering: note.fingering,
         chordSymbol: note.chordSymbol,
       });
-      const chord = note.chordSymbol ? `<harmony><root><root-step>${note.chordSymbol[0]}</root-step></root><kind>major</kind></harmony>` : '';
-      const fingering = note.fingering ? `<notations><technical><fingering>${note.fingering}</fingering></technical></notations>` : '';
-      const duration = Math.max(1, Math.round(note.durationBeats * divisions));
-      return `${chord}<note>${pitchXml(note.pitch)}<duration>${duration}</duration><voice>${note.hand === 'right' ? 1 : 2}</voice><type>${noteType(note.durationBeats)}</type>${fingering}<staff>${note.hand === 'right' ? 1 : 2}</staff></note>`;
-    }).join('');
+    });
+    const renderHand = (hand: XmlNote['hand']) => {
+      const notes = measure.notes.filter((note) => note.hand === hand).sort((a, b) => a.startBeat - b.startBeat);
+      let cursor = 0;
+      let totalDuration = 0;
+      const xml = notes.map((note, index) => {
+        const chordNote = index > 0 && notes[index - 1].startBeat === note.startBeat;
+        const offset = Math.max(0, Math.round((note.startBeat - cursor) * divisions));
+        const duration = Math.max(1, Math.round(note.durationBeats * divisions));
+        const forward = offset > 0 ? `<forward><duration>${offset}</duration></forward>` : '';
+        const chordMark = chordNote ? '<chord/>' : '';
+        const chord = note.chordSymbol ? `<harmony><root><root-step>${note.chordSymbol[0]}</root-step></root><kind>major</kind></harmony>` : '';
+        const fingering = note.fingering ? `<notations><technical><fingering>${note.fingering}</fingering></technical></notations>` : '';
+        if (!chordNote) { cursor = note.startBeat + note.durationBeats; totalDuration += duration; }
+        return `${forward}${chord}<note>${chordMark}${pitchXml(note.pitch)}<duration>${duration}</duration><voice>${hand === 'right' ? 1 : 2}</voice><type>${noteType(note.durationBeats)}</type>${fingering}<staff>${hand === 'right' ? 1 : 2}</staff></note>`;
+      }).join('');
+      return { xml, totalDuration, hasNotes: notes.length > 0 };
+    };
+    const right = renderHand('right');
+    const left = renderHand('left');
+    const noteXml = `${right.xml}${right.hasNotes && left.hasNotes ? `<backup><duration>${right.totalDuration}</duration></backup>` : ''}${left.xml}`;
     const attributes = measureIndex === 0
       ? `<attributes><divisions>${divisions}</divisions><key><fifths>${FIFTHS[options.keySignature ?? 'C'] ?? 0}</fifths></key><time><beats>${numerator}</beats><beat-type>${denominator}</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>`
       : '';
