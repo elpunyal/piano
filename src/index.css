@@ -3,24 +3,24 @@
 :root {
   color-scheme: light;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background: #b2c4d6;
+  background: radial-gradient(ellipse at top, #fcf9f2 0%, #f6f1e7 56%, #efe7d8 100%);
   color: #1c1917;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --studio-bg: #b2c4d6;
-  --studio-surface: #cedceb;
-  --studio-raised: #b2c4d6;
-  --studio-muted: #475569;
-  --studio-accent: #0369a1;
+  --studio-bg: #f6f1e7;
+  --studio-surface: #fffdf9;
+  --studio-raised: #e8decb;
+  --studio-muted: #5b5046;
+  --studio-accent: #9a5520;
 }
 
 * { box-sizing: border-box; }
 html, body, #root { min-height: 100%; margin: 0; }
-body { min-width: 320px; background: #b2c4d6; color: #0f172a; }
+body { min-width: 320px; background: radial-gradient(ellipse at top, #fcf9f2 0%, #f6f1e7 56%, #efe7d8 100%); color: #1f1a16; }
 button, [role="button"] { touch-action: manipulation; }
 button { font: inherit; }
 ::-webkit-scrollbar { width: 9px; height: 9px; }
-::-webkit-scrollbar-track { background: #b2c4d6; border-radius: 9px; }
+::-webkit-scrollbar-track { background: #efe7da; border-radius: 9px; }
 ::-webkit-scrollbar-thumb { background: #a8a29e; border: 2px solid #f5f5f4; border-radius: 9px; }
 ::-webkit-scrollbar-thumb:hover { background: #64748b; }
 * { scrollbar-color: #a8a29e #f5f5f4; scrollbar-width: thin; }
@@ -36,7 +36,7 @@ button { font: inherit; }
 .tabs .selected, .primary-button { background: #059669; border-color: #10b981; color: white; }
 .workspace { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(310px, 1fr); gap: 20px; align-items: start; }
 .workspace.single { display: block; }
-.studio, .panel, .curriculum > section { background: #f2ede4; border: 1px solid #e7e5e4; border-radius: 20px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 2px #0001; }
+.studio, .panel, .curriculum > section { background: #fffdf9; border: 1px solid #e7e5e4; border-radius: 20px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 2px #0001; }
 /* Calm Nordic mist-blue surfaces; Tailwind utility overrides keep every view coherent. */
 .bg-slate-950, .bg-slate-900, .bg-slate-800, .bg-slate-700 { background-color: #f2ede4 !important; }
 .text-slate-100, .text-slate-200, .text-slate-300, .text-slate-400 { color: #44403c !important; }
@@ -51,7 +51,7 @@ button { font: inherit; }
 .score-heading p:not(.eyebrow) { color: #94a3b8; }
 .beat-indicator { color: #fbbf24; font-weight: 700; }
 
-.sheet-card { background: #d5e1ed; color: #0f172a; border: 1px solid #9cb4ca; border-radius: 16px; padding: 22px; margin: 18px 0; min-height: 220px; overflow: hidden; box-shadow: 0 1px 3px #0001, inset 0 1px #fff; }
+.sheet-card { background: #fffdf8; color: #1f1a16; border: 1px solid #dfd1bc; border-radius: 16px; padding: 22px; margin: 18px 0; min-height: 220px; overflow: hidden; box-shadow: 0 1px 3px #0001, inset 0 1px #fff; }
 .sheet-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; padding-bottom: 16px; border-bottom: 1px solid #e8dfd2; }
 .sheet-title { display: flex; gap: 11px; align-items: center; }
 .sheet-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: #fff0d6; color: #9a5c14; }
@@ -74,6 +74,19 @@ button { font: inherit; }
 .sheet-finished { color: #78716c; font-size: 12px; }
 .osmd-sheet { min-height: 120px; overflow-x: auto; }
 .osmd-sheet svg { max-width: 100%; opacity: 0.88; }
+.note-name-toggle { border: 1px solid #7693ae; border-radius: 9px; background: #e8f0f7; color: #17324b; padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.note-name-toggle[aria-pressed="true"] { background: #0369a1; border-color: #0369a1; color: #fff; }
+.sheet-zoom-controls { display: inline-flex; gap: 4px; align-items: center; }
+.sheet-zoom-controls button, .keyboard-dock-header button { border: 1px solid #d5c4aa; border-radius: 8px; background: #fffaf0; color: #573d25; padding: 6px 9px; font-size: 12px; font-weight: 800; cursor: pointer; }
+.sheet-zoom-controls button:disabled { opacity: .45; cursor: not-allowed; }
+.keyboard-docked { position: sticky; bottom: 0; z-index: 20; padding: 8px 12px; background: #faf6eeed !important; backdrop-filter: blur(12px); }
+.keyboard-dock-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #654b30; font-size: 11px; font-weight: 700; }
+.keyboard-dock-header div { display: flex; gap: 6px; }
+.keyboard-docked .keyboard { height: 128px; }
+.keyboard-docked .piano-key { height: 118px; }
+.keyboard-docked .black-key { height: 78px; }
+.keyboard-docked .pedal-bar { min-height: 38px; padding: 5px 10px; }
+.gym-note-name { fill: #075985; font-weight: 800; paint-order: stroke; stroke: #fffdf8; stroke-width: 2px; stroke-linejoin: round; }
 
 .keyboard-deck { padding: 14px; border: 1px solid #aec2d4; border-radius: 16px; background: #c5d4e2; box-shadow: inset 0 1px #fff, 0 2px 6px #0001; }
 .keyboard-scroll { overflow-x: auto; overflow-y: hidden; padding: 4px 2px 11px; touch-action: pan-x; }
@@ -160,6 +173,42 @@ button { font: inherit; }
 .import-button input { width: 0; opacity: 0; position: absolute; }
 .error-banner { background: #881337; padding: 12px; border-radius: 10px; margin-bottom: 12px; }
 [hidden] { display: none !important; }
+
+/* Visual language for the Courses roadmap and catalogue. */
+.curriculum-top-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: stretch; }
+.curriculum-intro { padding: 22px; border: 1px solid #e2d5c1; border-radius: 24px; background: linear-gradient(135deg, #fffdf9, #efe7da); box-shadow: 0 12px 30px #29445b12; }
+.curriculum-top-grid > section { min-width: 0; }
+.curriculum-top-grid > section.rounded-2xl { display: flex; flex-direction: column; justify-content: center; background: linear-gradient(145deg, #fffdf9, #efe7da); }
+.curriculum-hero { margin-top: 18px; }
+.training-banner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 22px; overflow: hidden; background: linear-gradient(112deg, #fffdf9 0%, #efe7da 68%, #e8decb 100%); box-shadow: 0 10px 28px #29445b12; }
+.training-heading { display: flex; align-items: flex-start; gap: 14px; }
+.training-mark { flex: 0 0 42px; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: #fff0d6; color: #9a5c14; box-shadow: inset 0 0 0 1px #e6c99c; }
+.training-actions { display: flex; align-items: center; gap: 14px; }
+.training-actions > div { margin-top: 0; }
+.training-actions > button { flex: 0 0 auto; margin-top: 0; white-space: nowrap; }
+.training-actions [aria-pressed] { border: 1px solid #a9bfd2; font-weight: 700; }
+@media (max-width: 900px) { .curriculum-top-grid { grid-template-columns: 1fr; } .training-banner { grid-template-columns: 1fr; } .training-actions { flex-wrap: wrap; } }
+@media (max-width: 560px) { .training-actions { align-items: flex-start; flex-direction: column; } .training-actions > button { white-space: normal; } .curriculum-intro { padding: 18px; } }
+.curriculum-hero { background: linear-gradient(125deg, #fffdf9, #efe7da 58%, #e8decb); box-shadow: 0 14px 36px #29445b12; }
+.roadmap { align-self: stretch; padding: 18px; border: 1px solid #a9bfd2; border-radius: 22px; background: #fffdf9; }
+.roadmap h2 { margin: 0 0 18px; font-size: 19px; font-weight: 850; }
+.roadmap-track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: relative; gap: 8px; }
+.roadmap-track::before { content: ''; position: absolute; top: 16px; left: 10%; right: 10%; height: 3px; background: #a9bfd2; }
+.roadmap-stage { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: 12px; }
+.roadmap-stage small { color: #475569; font-size: 10px; }
+.roadmap-node { display: grid; place-items: center; width: 34px; height: 34px; border: 3px solid #a9bfd2; border-radius: 50%; background: #fffdf9; color: #475569; font-weight: 900; }
+.roadmap-stage.active .roadmap-node { border-color: #0369a1; background: #0369a1; color: white; box-shadow: 0 0 0 5px #0369a122; }
+.roadmap-stage.complete .roadmap-node { border-color: #16836a; background: #16836a; color: white; }
+.course-card { overflow: hidden; padding-top: 0; transition: transform .2s ease, box-shadow .2s ease; }
+.course-card:hover { transform: translateY(-3px); box-shadow: 0 14px 28px #29445b1a; }
+.course-art { display: flex; align-items: center; justify-content: space-between; min-height: 92px; margin: 0 -24px 18px; padding: 15px 25px; background: linear-gradient(115deg, #b97838, #ead3a7); color: #4a2d16; }
+.course-card-2 .course-art { background: linear-gradient(115deg, #6b2737, #d7b46a); color: #694d27; }
+.course-card-3 .course-art { background: linear-gradient(115deg, #82865a, #d4c47f); color: #3c4226; }
+.course-card-4 .course-art { background: linear-gradient(115deg, #241d18, #ad8b54); color: #fff8e9; }
+.course-art span { font-family: Georgia, serif; font-size: 48px; line-height: 1; }
+.course-art small { padding: 7px 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 10px; font-weight: 900; letter-spacing: .12em; }
+@media (max-width: 640px) { .roadmap-track { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; } .roadmap-track::before { display: none; } }
+
 
 @media (max-width: 900px) {
   .workspace { grid-template-columns: 1fr; }

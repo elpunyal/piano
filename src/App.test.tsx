@@ -1,10 +1,48 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-vi.mock('./components/SheetMusicViewer', () => ({ default: () => <section aria-label="Partitura" /> }));
 import App from './App';
 import LessonStepper from './components/LessonStepper';
 
+vi.mock('opensheetmusicdisplay', () => ({ OpenSheetMusicDisplay: class { cursor = { show() {}, reset() {}, next() {} }; zoom = 1; async load() {} async render() {} constructor(_host: HTMLElement, _options: unknown) {} } }));
+
 describe('Piano Return Studio', () => {
+  it('zooms the sheet music, persists percentages, and clamps at both limits', () => {
+    localStorage.clear();
+    render(<App />);
+    expect(screen.getByRole('button', { name: 'Restablecer zoom' }).textContent).toBe('100%');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ampliar partitura' }));
+    expect(screen.getByRole('button', { name: 'Restablecer zoom' }).textContent).toBe('110%');
+    expect(localStorage.getItem('piano-sheet-zoom')).toBe('1.1');
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer zoom' }));
+    expect(screen.getByRole('button', { name: 'Restablecer zoom' }).textContent).toBe('100%');
+    expect(localStorage.getItem('piano-sheet-zoom')).toBe('1');
+
+    const reduce = screen.getByRole('button', { name: 'Reducir partitura' });
+    for (let index = 0; index < 5; index++) fireEvent.click(reduce);
+    expect(screen.getByRole('button', { name: 'Restablecer zoom' }).textContent).toBe('60%');
+    expect(localStorage.getItem('piano-sheet-zoom')).toBe('0.6');
+    expect(reduce.hasAttribute('disabled')).toBe(true);
+
+    const enlarge = screen.getByRole('button', { name: 'Ampliar partitura' });
+    for (let index = 0; index < 10; index++) fireEvent.click(enlarge);
+    expect(screen.getByRole('button', { name: 'Restablecer zoom' }).textContent).toBe('160%');
+    expect(localStorage.getItem('piano-sheet-zoom')).toBe('1.6');
+    expect(enlarge.hasAttribute('disabled')).toBe(true);
+  });
+  it('keeps the practice keyboard docked by default and persists dock/collapse controls', () => {
+    localStorage.clear();
+    render(<App />);
+    expect(screen.getByRole('button', { name: 'Fijado' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Fijado' }));
+    expect(screen.getByRole('button', { name: 'Fijar abajo' }).getAttribute('aria-pressed')).toBe('false');
+    expect(localStorage.getItem('piano-docked-keyboard')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Fijar abajo' }));
+    expect(localStorage.getItem('piano-docked-keyboard')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Plegar piano' }));
+    expect(screen.getByRole('button', { name: 'Mostrar piano' })).toBeTruthy();
+  });
+
   it('renders the four guided lesson steps', () => {
     render(<LessonStepper hasHeardDemo={false} hasPracticedWait={false} hasPassedTempo={false} hasDiagnosis={false} micActive={false} hand="both" onPlayDemo={vi.fn()} onStartWait={vi.fn()} onStartTempo={vi.fn()} onOpenTeacher={vi.fn()} onSetRightHand={vi.fn()} />);
     for (const label of ['1. Escuchar Demo', '2. Aprender en Espera', '3. Fluidez a Tempo', '4. Revisar con Profesor']) expect(screen.getByText(label)).toBeTruthy();
@@ -40,6 +78,14 @@ describe('Piano Return Studio', () => {
     expect(screen.getByRole('button', { name: 'Escuchar Demo' })).toBeTruthy();
   });
 
+  it('shows the visual course roadmap and per-course lesson progress', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /^Cursos$/i }));
+    expect(screen.getByRole('heading', { name: 'Mapa de tu ruta' })).toBeTruthy();
+    expect(screen.getAllByText(/0\/4 lecciones/).length).toBeGreaterThanOrEqual(4);
+    expect(screen.getAllByRole('progressbar').length).toBeGreaterThanOrEqual(5);
+  });
+
   it('opens the course catalog and syllabus, then starts a lesson in the studio', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /^Cursos$/i }));
@@ -66,6 +112,29 @@ describe('Piano Return Studio', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Gimnasio$/ }));
     expect(screen.getByRole('button', { name: /Lectura Relámpago/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Acordes e Inversiones/ })).toBeTruthy();
+  });
+
+  it('persists the note-name toggle and shows labels above Gym staff notes', () => {
+    localStorage.clear();
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }));
+    const practiceToggle = within(screen.getByRole('region', { name: 'Partitura' })).getByRole('button', { name: 'Nombres en notas' });
+    expect(practiceToggle.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(practiceToggle);
+    expect(localStorage.getItem('piano-show-note-names')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: /^Gimnasio$/ }));
+    const gymToggle = within(screen.getAllByRole('main')[1]).getByRole('button', { name: 'Nombres en notas' });
+    expect(gymToggle.getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('.gym-note-name')).toBeTruthy();
+    fireEvent.click(gymToggle);
+    expect(document.querySelector('.gym-note-name')).toBeNull();
+  });
+
+  it('restores note-name visibility from localStorage', () => {
+    localStorage.setItem('piano-show-note-names', 'true');
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }));
+    expect(within(screen.getByRole('region', { name: 'Partitura' })).getByRole('button', { name: 'Nombres en notas' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('evaluates a Wait Mode take and renders the teacher diagnosis', async () => {

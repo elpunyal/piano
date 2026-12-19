@@ -3,8 +3,8 @@ import type { ExpectedNote } from '../types/music';
 
 export default function FallingNotesCanvas({ notes, currentBeat = 0, active = false }: { notes: ExpectedNote[]; currentBeat?: number; active?: boolean }) {
   const visible = notes.filter((note) => note.startBeat >= currentBeat - 1 && note.startBeat <= currentBeat + 8);
-  return <section aria-label="Cascada de notas" className="relative h-48 overflow-hidden rounded-2xl border border-[#93adc5] bg-[#b2c4d6]/90">
-    <div className="absolute inset-0 grid grid-cols-7 opacity-20">{Array.from({ length: 7 }, (_, index) => <i key={index} className="border-r border-[#93adc5]" />)}</div>
+  return <section aria-label="Cascada de notas" className="relative h-48 overflow-hidden rounded-2xl border border-[#e2d5c1] bg-[#efe7da]/90">
+    <div className="absolute inset-0 grid grid-cols-7 opacity-20">{Array.from({ length: 7 }, (_, index) => <i key={index} className="border-r border-[#e2d5c1]" />)}</div>
     <div className="absolute inset-x-0 bottom-8 z-10 h-1 bg-amber-300 shadow-[0_0_18px_4px_rgba(251,191,36,.65)]" />
     <svg viewBox="0 0 700 180" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" role="img" aria-label="Notas descendiendo hacia el teclado">
       {visible.map((note) => {
@@ -16,6 +16,6 @@ export default function FallingNotesCanvas({ notes, currentBeat = 0, active = fa
         </g>;
       })}
     </svg>
-    {!active && <span className="absolute right-3 top-3 rounded-full bg-[#cedceb] px-3 py-1 text-xs text-slate-700">Cascada · vista previa</span>}
+    {!active && <span className="absolute right-3 top-3 rounded-full bg-[#fffdf9] px-3 py-1 text-xs text-slate-700">Cascada · vista previa</span>}
   </section>;
 }

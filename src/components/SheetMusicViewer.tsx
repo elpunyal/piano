@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Music2, Repeat2 } from 'lucide-react';
 import { formatSpanishNoteName } from '../core/drills/SightReadingDrill';
 import type { ScoreData, ExpectedNote } from '../types/music';
+import { annotateMusicXmlWithNoteNames } from '../core/notation/noteLabels';
 
-type OsmdWithCursor = { cursor: { show: () => void; reset: () => void; next: () => void } };
+type OsmdWithCursor = { zoom: number; render: () => Promise<void>; cursor: { show: () => void; reset: () => void; next: () => void } };
 
 export interface SheetMusicViewerProps {
   score: ScoreData;
@@ -11,10 +12,14 @@ export interface SheetMusicViewerProps {
   loop: [number, number];
   currentExpected?: ExpectedNote[];
   isDemoPlaying?: boolean;
+  showNoteNames?: boolean;
+  onToggleNoteNames?: () => void;
 }
 
-export default function SheetMusicViewer({ score, step, loop, currentExpected, isDemoPlaying = false }: SheetMusicViewerProps) {
+export default function SheetMusicViewer({ score, step, loop, currentExpected, isDemoPlaying = false, showNoteNames = false, onToggleNoteNames }: SheetMusicViewerProps) {
   const host = useRef<HTMLDivElement>(null);
+  const [sheetZoom, setSheetZoom] = useState(() => { const saved = Number(localStorage.getItem('piano-sheet-zoom')); return Number.isFinite(saved) && saved >= 0.6 && saved <= 1.6 ? saved : 1; });
+  useEffect(() => { localStorage.setItem('piano-sheet-zoom', String(sheetZoom)); }, [sheetZoom]);
   const osmdRef = useRef<OsmdWithCursor | null>(null);
   const cursorStep = useRef(0);
   const renderedScoreId = useRef<string | null>(null);
@@ -27,7 +32,8 @@ export default function SheetMusicViewer({ score, step, loop, currentExpected, i
         const { OpenSheetMusicDisplay } = await import('opensheetmusicdisplay');
         if (cancelled || !host.current) return;
         const osmd = new OpenSheetMusicDisplay(host.current, { autoResize: true, drawTitle: true });
-        await osmd.load(score.musicXml);
+        osmd.zoom = sheetZoom;
+        await osmd.load(showNoteNames ? annotateMusicXmlWithNoteNames(score.musicXml) : score.musicXml);
         if (cancelled) return;
         await osmd.render();
         if (cancelled) return;
@@ -51,7 +57,20 @@ export default function SheetMusicViewer({ score, step, loop, currentExpected, i
       osmdRef.current = null;
       try { host.current?.replaceChildren(); } catch { /* DOM APIs may be incomplete in jsdom. */ }
     };
-  }, [score.id, score.musicXml]);
+  }, [score.id, score.musicXml, showNoteNames]);
+
+  useEffect(() => {
+    const osmd = osmdRef.current;
+    if (!osmd) return;
+    let cancelled = false;
+    const preserve = cursorStep.current;
+    osmd.zoom = sheetZoom;
+    void osmd.render().then(() => {
+      if (cancelled) return;
+      try { osmd.cursor.show(); osmd.cursor.reset(); for (let index = 0; index < preserve; index++) osmd.cursor.next(); cursorStep.current = preserve; } catch { /* Cursor unavailable for incomplete scores. */ }
+    });
+    return () => { cancelled = true; };
+  }, [sheetZoom]);
 
   useEffect(() => {
     const osmd = osmdRef.current;
@@ -77,10 +96,10 @@ export default function SheetMusicViewer({ score, step, loop, currentExpected, i
   const measure = notes[0]?.measure ?? score.expectedNotes[step]?.measure ?? score.totalMeasures;
 
   return (
-    <section className="sheet-card bg-[#d5e1ed] text-slate-900 border-[#9cb4ca] shadow-sm" aria-label="Partitura">
+    <section className="sheet-card bg-[#fffdf8] text-slate-900 border-[#dfd1bc] shadow-sm" aria-label="Partitura">
       <header className="sheet-header">
         <div className="sheet-title"><span className="sheet-icon"><Music2 size={18} /></span><div><span className="sheet-kicker">PARTITURA DE CONCIERTO</span><h2>{score.title}</h2><p>{score.composer}</p></div></div>
-        <div className="sheet-meta"><span className="sheet-meta-pill">{score.keySignature}</span><span className="sheet-meta-pill">{score.timeSignature.numerator}/{score.timeSignature.denominator}</span><span className="loop-pill"><Repeat2 size={13} /> Compases {loop[0]}–{loop[1]}</span></div>
+        <div className="sheet-meta"><span className="sheet-meta-pill">{score.keySignature}</span><span className="sheet-meta-pill">{score.timeSignature.numerator}/{score.timeSignature.denominator}</span><span className="loop-pill"><Repeat2 size={13} /> Compases {loop[0]}–{loop[1]}</span><button type="button" className="note-name-toggle" aria-pressed={showNoteNames} onClick={onToggleNoteNames}>Nombres en notas</button><div className="sheet-zoom-controls"><button type="button" aria-label="Reducir partitura" disabled={sheetZoom <= 0.6} onClick={() => setSheetZoom((zoom) => Math.max(0.6, Math.round((zoom - 0.1) * 10) / 10))}>−</button><button type="button" aria-label="Restablecer zoom" onClick={() => setSheetZoom(1)}>{Math.round(sheetZoom * 100)}%</button><button type="button" aria-label="Ampliar partitura" disabled={sheetZoom >= 1.6} onClick={() => setSheetZoom((zoom) => Math.min(1.6, Math.round((zoom + 0.1) * 10) / 10))}>+</button></div></div>
       </header>
       <div className="sheet-notes-panel">
         <div className="sheet-notes-heading"><span>Próximas notas</span><small>{isDemoPlaying ? 'Escuchando demo' : `Compás ${measure}`}</small></div>
