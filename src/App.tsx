@@ -315,10 +315,10 @@ export default function App() {
 
   return (
     <main className="min-h-screen bg-[#f6f1e7] text-stone-900">
-      <header className="sticky top-0 z-30 border-b border-[#e2d5c1] bg-[#faf6ee]/95 px-4 py-4 backdrop-blur-xl md:px-8">
+      <header className="studio-header sticky top-0 z-30 border-b border-[#e2d5c1] bg-[#faf6ee]/95 px-4 backdrop-blur-xl md:px-8">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-black uppercase tracking-[.24em] text-amber-300">Piano Return Studio</p>
+            <p className="text-xs font-black uppercase tracking-[.24em] text-amber-800">Piano Return Studio</p>
             <h1 className="mt-1 text-lg font-bold">{score.title}</h1>
           </div>
           <div className="flex items-center gap-3">

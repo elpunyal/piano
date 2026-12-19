@@ -26,6 +26,7 @@ button { font: inherit; }
 * { scrollbar-color: #a8a29e #f5f5f4; scrollbar-width: thin; }
 
 .app-shell { max-width: 1600px; margin: auto; padding: 20px clamp(14px, 3vw, 40px); }
+.studio-header { padding-top: calc(env(safe-area-inset-top, 0px) + 2rem); padding-bottom: 1rem; }
 .topbar, .score-heading, .sheet-toolbar, .control-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .topbar { padding: 10px 0 20px; }
 .topbar h1 { font-size: clamp(23px, 3vw, 34px); margin: 0; }
@@ -79,7 +80,7 @@ button { font: inherit; }
 .sheet-zoom-controls { display: inline-flex; gap: 4px; align-items: center; }
 .sheet-zoom-controls button, .keyboard-dock-header button { border: 1px solid #d5c4aa; border-radius: 8px; background: #fffaf0; color: #573d25; padding: 6px 9px; font-size: 12px; font-weight: 800; cursor: pointer; }
 .sheet-zoom-controls button:disabled { opacity: .45; cursor: not-allowed; }
-.keyboard-docked { position: sticky; bottom: 0; z-index: 20; padding: 8px 12px; background: #faf6eeed !important; backdrop-filter: blur(12px); }
+.keyboard-docked { position: sticky; bottom: 0; z-index: 20; padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 0.5rem); background: #faf6eeed !important; backdrop-filter: blur(12px); }
 .keyboard-dock-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #654b30; font-size: 11px; font-weight: 700; }
 .keyboard-dock-header div { display: flex; gap: 6px; }
 .keyboard-docked .keyboard { height: 128px; }
