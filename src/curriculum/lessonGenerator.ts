@@ -144,6 +144,7 @@ export function generateAdaptiveLesson(params: {
     composer: 'Estudio original adaptativo',
     moduleId: 'generated',
     difficulty,
+    estimatedPracticeTime: difficulty >= 4 || totalMeasures >= 11 ? '~30–45 min (2 sesiones)' : '~20–30 min (1–2 sesiones)',
     tempoBpm,
     timeSignature: { numerator, denominator },
     keySignature: key.name,

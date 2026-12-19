@@ -1,12 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import App from './App';
+import App, { APP_VERSION } from './App';
 import LessonStepper from './components/LessonStepper';
 
 const { osmdInstances } = vi.hoisted(() => ({ osmdInstances: [] as Array<{ Zoom: number; cursor: { show: () => void; reset: () => void; next: () => void } }> }));
 vi.mock('opensheetmusicdisplay', () => ({ OpenSheetMusicDisplay: class { cursor = { show() {}, reset() {}, next() {} }; Zoom = 1; async load() {} render() { return undefined; } constructor(_host: HTMLElement, _options: unknown) { osmdInstances.push(this); } } }));
 
 describe('Piano Return Studio', () => {
+  it('shows the app version in the header', () => {
+    localStorage.clear();
+    render(<App />);
+    const versionBadge = screen.getByLabelText(`Versión ${APP_VERSION}`);
+    expect(versionBadge.textContent).toBe('v1.1');
+    expect(versionBadge.closest('header')).toBeTruthy();
+  });
+
   it('adjusts piano speed and displayed BPM in the main and Solo partitura bars', () => {
     localStorage.clear();
     render(<App />);
@@ -170,6 +178,16 @@ describe('Piano Return Studio', () => {
     expect(screen.getByRole('heading', { name: 'Mapa de tu ruta' })).toBeTruthy();
     expect(screen.getAllByText(/0\/4 lecciones/).length).toBeGreaterThanOrEqual(4);
     expect(screen.getAllByRole('progressbar').length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('shows estimated mastery time in Practicar and a Cursos syllabus', () => {
+    localStorage.clear();
+    render(<App />);
+    expect(screen.getByTitle('Tiempo estimado para dominarla').textContent).toContain('~2.5–3 h (4–5 días)');
+    fireEvent.click(screen.getByRole('button', { name: /^Cursos$/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Abrir curso/i })[1]);
+    expect(screen.getAllByTitle('Tiempo estimado para dominarla').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('~2.5–3 h (4–5 días)').length).toBeGreaterThan(0);
   });
 
   it('opens the course catalog and syllabus, then starts a lesson in the studio', () => {

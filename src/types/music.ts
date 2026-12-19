@@ -7,7 +7,7 @@ export type Hand = 'right' | 'left' | 'both';
 export type PracticeMode = 'wait' | 'tempo';
 /** A single expected score event, positioned in beats from the piece start. */
 export interface ExpectedNote { id: string; pitch: number; startBeat: number; durationBeats: number; measure: number; hand: Hand; velocityTarget?: number; chordSymbol?: string; fingering?: number; }
-export interface ScoreData { id: string; title: string; composer: string; moduleId: string; difficulty: 1 | 2 | 3 | 4 | 5; tempoBpm: number; timeSignature: { numerator: number; denominator: number }; keySignature: string; musicXml: string; expectedNotes: ExpectedNote[]; totalMeasures: number; focusSkills: SkillId[]; description: string; tips: string[]; }
+export interface ScoreData { id: string; title: string; composer: string; moduleId: string; difficulty: 1 | 2 | 3 | 4 | 5; tempoBpm: number; timeSignature: { numerator: number; denominator: number }; keySignature: string; musicXml: string; expectedNotes: ExpectedNote[]; totalMeasures: number; focusSkills: SkillId[]; description: string; tips: string[]; estimatedPracticeTime?: string; }
 export interface PlayedNoteEvent { pitch: number; velocity: number; startTimeMs: number; endTimeMs?: number; pedalDownAtStart: boolean; handEstimate: Exclude<Hand, 'both'>; }
 export interface PedalEvent { timeMs: number; down: boolean; value: number; }
 export interface MeasureMetric { measure: number; pitchAccuracy: number; timingErrorMsAvg: number; timingTrend: 'early' | 'late' | 'steady'; missedNotes: number; extraNotes: number; muddyPedalEvents: number; rightHandVelocityAvg: number; leftHandVelocityAvg: number; }

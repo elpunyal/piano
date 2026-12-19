@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { GraduationCap, Music, Trash2, Zap } from 'lucide-react';
+import { Clock3, GraduationCap, Music, Trash2, Zap } from 'lucide-react';
 import { ALL_SCORES, COURSES, DEFAULT_START_SCORE_ID } from './curriculum/curriculumData';
+import { getEstimatedPracticeTime } from './curriculum/curriculum';
 import { generateAdaptiveLesson, type GeneratedLessonStyle } from './curriculum/lessonGenerator';
 import type { LessonGuide } from './curriculum/lessonGuides';
 import { createInitialProgress, applyPerformanceToProgress, requestTeacherDiagnosis, sendTeacherChat } from './core/teacher/PianoTeacherEngine';
@@ -18,6 +19,8 @@ import FallingNotesCanvas from './components/FallingNotesCanvas';
 import LessonBriefCard from './components/LessonBriefCard';
 import GymView from './components/GymView';
 import LessonStepper from './components/LessonStepper';
+
+export const APP_VERSION = 'v1.1';
 
 type StudioTab = 'Practicar' | 'Cursos' | 'Gimnasio';
 
@@ -161,6 +164,10 @@ export default function App() {
     }, 250);
     return () => window.clearTimeout(timer);
   }, [progress, score.id, custom, generatedGuides, welcomeDismissed]);
+
+  useEffect(() => {
+    if (demoPlaying) demoPlayer.current?.setTempoPercent(tempo);
+  }, [tempo, demoPlaying]);
 
   function stopDemo() {
     demoPlayer.current?.stop();
@@ -361,6 +368,7 @@ export default function App() {
             {stateSynced && <span className="rounded-full border border-[#e8decb] bg-[#efe7da] px-2 py-1 text-[10px] font-medium text-stone-600">{localOnly ? 'Guardado en dispositivo ✓' : 'Guardado ✓'}</span>}
             <span className="rounded-full border border-[#e8decb] bg-[#efe7da] px-3 py-2 text-xs font-semibold text-amber-900">{progress.currentLevelLabel}</span>
             <span className="rounded-full bg-[#efe7da] px-3 py-2 text-xs text-slate-600">{progress.completedScoreIds.length}/{ALL_SCORES.length} partituras</span>
+            <span aria-label={`Versión ${APP_VERSION}`} className="rounded-full border border-[#dcccb4] bg-[#f1e9dc] px-2.5 py-1.5 font-mono text-xs font-bold text-amber-900">{APP_VERSION}</span>
           </div>
         </div>
         <nav className="mx-auto mt-4 flex max-w-[1600px] gap-2 overflow-x-auto" aria-label="Navegación principal">
@@ -374,7 +382,7 @@ export default function App() {
         <section className={`min-w-0 ${focusMode ? 'space-y-2' : 'space-y-5'}`}>
           {!focusMode && <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
             <div className="flex items-center gap-3"><span className="rounded-full bg-sky-300/10 px-3 py-1 text-xs text-sky-200">{score.moduleId === 'generated' ? 'Entrenamiento Infinito' : COURSES.find((course) => course.scoreIds.includes(score.id))?.title ?? 'Partitura'}</span><h2 className="text-lg font-bold">{score.title}</h2></div>
-            <div className="flex flex-wrap items-center gap-3"><div className="flex items-center gap-3 rounded-2xl bg-[#241d18] px-4 py-3 text-amber-50"><span className={`h-3 w-3 rounded-full ${running && mode === 'tempo' && beatPulse ? 'bg-amber-300 shadow-[0_0_16px_4px_rgba(252,211,77,.6)]' : 'bg-amber-300/60'}`} /><strong>{Math.round(score.tempoBpm * tempo / 100)} BPM</strong></div>{(() => { const courseIndex = COURSES.findIndex((course) => course.scoreIds.includes(score.id)); const course = COURSES[courseIndex]; if (!course) return score.moduleId === 'generated' ? <><button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button><button type="button" onClick={() => handleDeleteGeneratedLesson(score.id)} className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800 transition hover:bg-rose-100"><Trash2 className="mr-2 inline" size={16}/>Eliminar lección</button></> : null; const scoreIndex = course.scoreIds.indexOf(score.id); const nextId = course.scoreIds[scoreIndex + 1] ?? COURSES[courseIndex + 1]?.scoreIds[0]; const next = scores.find((item) => item.id === nextId); return <><span className="rounded-full border border-[#e2d5c1] bg-[#e8decb] px-3 py-2 text-xs font-semibold text-slate-800">Curso {course.order} · {course.title}</span>{next ? <button onClick={() => selectScore(next)} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Siguiente lección →</button> : <button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button>}</>; })()}</div>
+            <div className="flex flex-wrap items-center gap-3"><div className="flex items-center gap-3 rounded-2xl bg-[#241d18] px-4 py-3 text-amber-50"><span className={`h-3 w-3 rounded-full ${running && mode === 'tempo' && beatPulse ? 'bg-amber-300 shadow-[0_0_16px_4px_rgba(252,211,77,.6)]' : 'bg-amber-300/60'}`} /><strong>{Math.round(score.tempoBpm * tempo / 100)} BPM</strong></div><span title="Tiempo estimado para dominarla" className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900"><Clock3 size={14}/>{getEstimatedPracticeTime(score)}</span>{(() => { const courseIndex = COURSES.findIndex((course) => course.scoreIds.includes(score.id)); const course = COURSES[courseIndex]; if (!course) return score.moduleId === 'generated' ? <><button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button><button type="button" onClick={() => handleDeleteGeneratedLesson(score.id)} className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800 transition hover:bg-rose-100"><Trash2 className="mr-2 inline" size={16}/>Eliminar lección</button></> : null; const scoreIndex = course.scoreIds.indexOf(score.id); const nextId = course.scoreIds[scoreIndex + 1] ?? COURSES[courseIndex + 1]?.scoreIds[0]; const next = scores.find((item) => item.id === nextId); return <><span className="rounded-full border border-[#e2d5c1] bg-[#e8decb] px-3 py-2 text-xs font-semibold text-slate-800">Curso {course.order} · {course.title}</span>{next ? <button onClick={() => selectScore(next)} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Siguiente lección →</button> : <button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button>}</>; })()}</div>
           </div>}
           {!focusMode && <LessonBriefCard score={score} guideOverride={generatedGuides[score.id]} />}
           {!focusMode && <PracticeControls running={running} onStart={start} onStartWithMic={() => void handleStartWithMic()} baseBpm={score.tempoBpm} onReset={reset} demoPlaying={demoPlaying} onToggleDemo={toggleDemo} viewMode={viewMode} setViewMode={setViewMode} mode={mode} setMode={setMode} hand={hand} setHand={setHand} tempo={tempo} setTempo={setTempo} auto={auto} setAuto={setAuto} metronome={metronome} setMetronome={setMetronome} loop={loop} maxMeasure={score.totalMeasures} setLoop={setLoop} connectMidi={() => void manager.current.connectWebMidi()} connectBridge={() => manager.current.connectWebSocket(`ws://${location.hostname}:3001/ws/midi`)} micActive={micActive} onToggleMic={toggleMic} status={status} lan={lan} showNoteNames={showNoteNames} onToggleNoteNames={() => setShowNoteNames((value) => !value)} />}
