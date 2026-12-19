@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, Clock3, GraduationCap, Music, Trash2, Zap } from 'lucide-react';
+import { CheckCircle2, ChevronDown, Clock3, GraduationCap, Music, Trash2, Zap } from 'lucide-react';
 import { ALL_SCORES, COURSES, DEFAULT_START_SCORE_ID } from './curriculum/curriculumData';
 import { getEstimatedPracticeTime } from './curriculum/curriculum';
 import { generateAdaptiveLesson, type GeneratedLessonStyle } from './curriculum/lessonGenerator';
@@ -20,7 +20,7 @@ import LessonBriefCard from './components/LessonBriefCard';
 import GymView from './components/GymView';
 import LessonStepper from './components/LessonStepper';
 
-export const APP_VERSION = 'v1.6';
+export const APP_VERSION = 'v1.7';
 
 type StudioTab = 'Practicar' | 'Cursos' | 'Gimnasio';
 
@@ -359,6 +359,15 @@ export default function App() {
     setTab('Practicar');
   }
 
+  function handleToggleLessonCompleted(scoreId: string) {
+    setProgress((current) => ({
+      ...current,
+      completedScoreIds: current.completedScoreIds.includes(scoreId)
+        ? current.completedScoreIds.filter((id) => id !== scoreId)
+        : [...new Set([...current.completedScoreIds, scoreId])],
+    }));
+  }
+
   function handleDeleteGeneratedLesson(scoreId: string) {
     setCustom((items) => items.filter((item) => item.id !== scoreId || item.moduleId !== 'generated'));
     setGeneratedGuides((items) => { const { [scoreId]: _deleted, ...remaining } = items; return remaining; });
@@ -416,7 +425,7 @@ export default function App() {
         <section className={`min-w-0 ${focusMode ? 'space-y-2' : 'space-y-5'}`}>
           {!focusMode && <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
             <div className="flex items-center gap-3"><span className="rounded-full bg-sky-300/10 px-3 py-1 text-xs text-sky-200">{score.moduleId === 'generated' ? 'Entrenamiento Infinito' : COURSES.find((course) => course.scoreIds.includes(score.id))?.title ?? 'Partitura'}</span><h2 className="text-lg font-bold">{score.title}</h2></div>
-            <div className="flex flex-wrap items-center gap-3"><div className="flex items-center gap-3 rounded-2xl bg-[#241d18] px-4 py-3 text-amber-50"><span className={`h-3 w-3 rounded-full ${running && mode === 'tempo' && beatPulse ? 'bg-amber-300 shadow-[0_0_16px_4px_rgba(252,211,77,.6)]' : 'bg-amber-300/60'}`} /><strong>{Math.round(score.tempoBpm * tempo / 100)} BPM</strong></div><span title="Tiempo estimado para dominarla" className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900"><Clock3 size={14}/>{getEstimatedPracticeTime(score)}</span>{(() => { const courseIndex = COURSES.findIndex((course) => course.scoreIds.includes(score.id)); const course = COURSES[courseIndex]; if (!course) return score.moduleId === 'generated' ? <><button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button><button type="button" onClick={() => handleDeleteGeneratedLesson(score.id)} className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800 transition hover:bg-rose-100"><Trash2 className="mr-2 inline" size={16}/>Eliminar lección</button></> : null; const scoreIndex = course.scoreIds.indexOf(score.id); const nextId = course.scoreIds[scoreIndex + 1] ?? COURSES[courseIndex + 1]?.scoreIds[0]; const next = scores.find((item) => item.id === nextId); return <><span className="rounded-full border border-[#e2d5c1] bg-[#e8decb] px-3 py-2 text-xs font-semibold text-slate-800">Curso {course.order} · {course.title}</span>{next ? <button onClick={() => selectScore(next)} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Siguiente lección →</button> : <button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button>}</>; })()}</div>
+            <div className="flex flex-wrap items-center gap-3"><div className="flex items-center gap-3 rounded-2xl bg-[#241d18] px-4 py-3 text-amber-50"><span className={`h-3 w-3 rounded-full ${running && mode === 'tempo' && beatPulse ? 'bg-amber-300 shadow-[0_0_16px_4px_rgba(252,211,77,.6)]' : 'bg-amber-300/60'}`} /><strong>{Math.round(score.tempoBpm * tempo / 100)} BPM</strong></div><span title="Tiempo estimado para dominarla" className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900"><Clock3 size={14}/>{getEstimatedPracticeTime(score)}</span>{(() => { const courseIndex = COURSES.findIndex((course) => course.scoreIds.includes(score.id)); const course = COURSES[courseIndex]; if (!course) return score.moduleId === 'generated' ? <><button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button><button type="button" onClick={() => handleDeleteGeneratedLesson(score.id)} className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800 transition hover:bg-rose-100"><Trash2 className="mr-2 inline" size={16}/>Eliminar lección</button></> : null; const scoreIndex = course.scoreIds.indexOf(score.id); const nextId = course.scoreIds[scoreIndex + 1] ?? COURSES[courseIndex + 1]?.scoreIds[0]; const next = scores.find((item) => item.id === nextId); return <><span className="rounded-full border border-[#e2d5c1] bg-[#e8decb] px-3 py-2 text-xs font-semibold text-slate-800">Curso {course.order} · {course.title}</span>{next ? <button onClick={() => selectScore(next)} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Siguiente lección →</button> : <button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button>}</>; })()}<button type="button" aria-pressed={progress.completedScoreIds.includes(score.id)} onClick={() => handleToggleLessonCompleted(score.id)} className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition ${progress.completedScoreIds.includes(score.id) ? 'border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800' : 'border-emerald-700/40 bg-emerald-50/70 text-emerald-900 hover:border-emerald-700 hover:bg-emerald-100'}`}><CheckCircle2 size={16}/>{progress.completedScoreIds.includes(score.id) ? 'Lección hecha ✓' : 'Marcar como hecha'}</button></div>
           </div>}
           {!focusMode && <LessonBriefCard score={score} guideOverride={generatedGuides[score.id]} />}
           {!focusMode && <PracticeControls running={running} onStart={start} onStartWithMic={() => void handleStartWithMic()} baseBpm={score.tempoBpm} onReset={reset} demoPlaying={demoPlaying} onToggleDemo={toggleDemo} viewMode={viewMode} setViewMode={setViewMode} mode={mode} setMode={setMode} hand={hand} setHand={setHand} tempo={tempo} setTempo={setTempo} auto={auto} setAuto={setAuto} metronome={metronome} setMetronome={setMetronome} loop={loop} maxMeasure={score.totalMeasures} setLoop={setLoop} connectMidi={() => void manager.current.connectWebMidi()} connectBridge={() => manager.current.connectWebSocket(`ws://${location.hostname}:3001/ws/midi`)} micActive={micActive} onToggleMic={toggleMic} status={status} lan={lan} showNoteNames={showNoteNames} onToggleNoteNames={() => setShowNoteNames((value) => !value)} />}
@@ -427,7 +436,7 @@ export default function App() {
         </section>
       </div>}
       {teacherOpen && <div className="fixed inset-0 z-50 flex justify-end bg-black/60" role="dialog" aria-modal="true" aria-label="Profesor IA"><div className="h-full w-full max-w-xl overflow-y-auto border-l border-[#e2d5c1] bg-[#fffdf9] p-4 text-slate-900 shadow-2xl"><button className="mb-4 rounded-lg bg-[#efe7da] px-4 py-2 text-slate-800" onClick={() => setTeacherOpen(false)}>✕ Cerrar</button><TeacherPanel progress={progress} report={report} diagnosis={diagnosis} score={score} onApply={() => { const recommended = scores.find((item) => item.id === diagnosis?.nextRecommendedScoreId); if (recommended) selectScore(recommended, { mode: diagnosis?.recommendedMode, tempo: diagnosis?.recommendedTempoPercent }); }} onChat={(message) => sendTeacherChat(message, progress, { currentScore: score, lastReport: report })} onGenerateNext={() => handleGenerateLesson('auto')} /></div></div>}
-      {tab === 'Cursos' && <CurriculumView progress={progress} scores={scores} onGenerateLesson={handleGenerateLesson} onSelect={selectScore} onImport={(item) => setCustom((items) => [...items.filter((existing) => existing.id !== item.id), item])} onError={setError} onDeleteGenerated={handleDeleteGeneratedLesson} />}
+      {tab === 'Cursos' && <CurriculumView progress={progress} scores={scores} onToggleCompleted={handleToggleLessonCompleted} onGenerateLesson={handleGenerateLesson} onSelect={selectScore} onImport={(item) => setCustom((items) => [...items.filter((existing) => existing.id !== item.id), item])} onError={setError} onDeleteGenerated={handleDeleteGeneratedLesson} />}
       {tab === 'Gimnasio' && <GymView pressedPitches={pressed} lastNoteOn={lastNoteOn} onVirtualNote={virtualNote} sustain={sustain} onVirtualSustain={(down) => manager.current.emitVirtualSustain(down)} showNoteNames={showNoteNames} onToggleNoteNames={() => setShowNoteNames((value) => !value)} />}
     </main>
   );

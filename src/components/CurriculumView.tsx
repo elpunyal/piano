@@ -16,6 +16,7 @@ export interface CurriculumViewProps {
   onError: (message: string) => void;
   onGenerateLesson: (style: GeneratedLessonStyle) => void;
   onDeleteGenerated?: (scoreId: string) => void;
+  onToggleCompleted?: (scoreId: string) => void;
 }
 
 const accents = {
@@ -25,7 +26,7 @@ const accents = {
   emerald: 'bg-emerald-50 text-emerald-800',
 };
 
-export default function CurriculumView({ progress, scores, onSelect, onImport, onError, onGenerateLesson, onDeleteGenerated }: CurriculumViewProps) {
+export default function CurriculumView({ progress, scores, onSelect, onImport, onError, onGenerateLesson, onDeleteGenerated, onToggleCompleted }: CurriculumViewProps) {
   const [selectedStyle, setSelectedStyle] = useState<GeneratedLessonStyle>('auto');
   const picker = useRef<HTMLInputElement>(null);
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
@@ -94,7 +95,7 @@ export default function CurriculumView({ progress, scores, onSelect, onImport, o
       const complete = progress.completedScoreIds.includes(score.id);
       const best = progress.scoreBestResults[score.id] ?? 0;
       const guide = getLessonGuide(score);
-      return <li key={score.id}><article className="grid gap-4 rounded-3xl border border-[#e2d5c1] bg-[#fffdf9] p-5 shadow-sm md:grid-cols-[auto_1fr_auto] md:items-center"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-xl font-black text-amber-800">{index + 1}</span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-xl font-bold text-slate-900">{score.title}</h3>{complete && <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-800"><CheckCircle2 className="mr-1 inline" size={14}/>Completada</span>}</div><p className="mt-1 text-sm text-slate-600">{score.keySignature} · {score.timeSignature.numerator}/{score.timeSignature.denominator} · {score.tempoBpm} BPM · {score.totalMeasures} compases · <span className="text-amber-700" aria-label={`${score.difficulty} de 5 estrellas`}>{'★'.repeat(score.difficulty)}{'☆'.repeat(5 - score.difficulty)}</span></p><p className="mt-2 text-sm text-sky-800">{guide.techniqueFocus}</p><p className="mt-1 text-xs text-slate-600">Mejor puntuación: {best}%</p><span title="Tiempo estimado para dominarla" className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800"><Clock3 size={14}/>{getEstimatedPracticeTime(score)}</span></div><button onClick={() => onSelect(score)} className="rounded-xl bg-amber-600 px-5 py-3 font-bold text-white hover:bg-amber-700"><Play className="mr-2 inline" size={16}/>Practicar</button></article></li>;
+      return <li key={score.id}><article className="grid gap-4 rounded-3xl border border-[#e2d5c1] bg-[#fffdf9] p-5 shadow-sm md:grid-cols-[auto_1fr_auto] md:items-center"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-xl font-black text-amber-800">{index + 1}</span><div><div className="flex flex-wrap items-center gap-2"><h3 className="text-xl font-bold text-slate-900">{score.title}</h3>{complete && <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-800"><CheckCircle2 className="mr-1 inline" size={14}/>Completada</span>}</div><p className="mt-1 text-sm text-slate-600">{score.keySignature} · {score.timeSignature.numerator}/{score.timeSignature.denominator} · {score.tempoBpm} BPM · {score.totalMeasures} compases · <span className="text-amber-700" aria-label={`${score.difficulty} de 5 estrellas`}>{'★'.repeat(score.difficulty)}{'☆'.repeat(5 - score.difficulty)}</span></p><p className="mt-2 text-sm text-sky-800">{guide.techniqueFocus}</p><p className="mt-1 text-xs text-slate-600">Mejor puntuación: {best}%</p><span title="Tiempo estimado para dominarla" className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800"><Clock3 size={14}/>{getEstimatedPracticeTime(score)}</span></div><div className="flex flex-wrap gap-2"><button type="button" aria-pressed={complete} aria-label={`${complete ? 'Marcar como no hecha' : 'Marcar hecha'}: ${score.title}`} onClick={() => onToggleCompleted?.(score.id)} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold transition ${complete ? 'border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800' : 'border-emerald-700/40 bg-emerald-50/70 text-emerald-900 hover:border-emerald-700 hover:bg-emerald-100'}`}><CheckCircle2 size={15}/>{complete ? 'Hecha ✓' : 'Marcar hecha'}</button><button onClick={() => onSelect(score)} className="rounded-xl bg-amber-600 px-5 py-3 font-bold text-white hover:bg-amber-700"><Play className="mr-2 inline" size={16}/>Practicar</button></div></article></li>;
     })}</ol></section><ImportSection/></>;
   }
 

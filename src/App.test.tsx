@@ -62,6 +62,23 @@ describe('SheetMusicViewer demo cursor', () => {
 });
 
 describe('Piano Return Studio', () => {
+  it('manually toggles completion for the active lesson and persists it', async () => {
+    localStorage.clear();
+    render(<App />);
+    const scoreId = localStorage.getItem('piano-active-score-id');
+    expect(scoreId).toBeTruthy();
+
+    const toggle = screen.getByRole('button', { name: 'Marcar como hecha' });
+    fireEvent.click(toggle);
+    const completed = screen.getByRole('button', { name: 'Lección hecha ✓' });
+    expect(completed.getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('piano-progress') ?? '{}').completedScoreIds).toContain(scoreId));
+
+    fireEvent.click(completed);
+    expect(screen.getByRole('button', { name: 'Marcar como hecha' }).getAttribute('aria-pressed')).toBe('false');
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('piano-progress') ?? '{}').completedScoreIds).not.toContain(scoreId));
+  });
+
   it('keeps the header compact and toggles the studio status details', () => {
     localStorage.clear();
     render(<App />);
@@ -84,7 +101,7 @@ describe('Piano Return Studio', () => {
     localStorage.clear();
     render(<App />);
     const versionBadge = screen.getByLabelText(`Versión ${APP_VERSION}`);
-    expect(versionBadge.textContent).toBe('v1.6');
+    expect(versionBadge.textContent).toBe('v1.7');
     expect(versionBadge.closest('header')).toBeTruthy();
   });
 
@@ -261,6 +278,19 @@ describe('Piano Return Studio', () => {
     expect(screen.getByRole('heading', { name: 'Mapa de tu ruta' })).toBeTruthy();
     expect(screen.getAllByText(/0\/4 lecciones/).length).toBeGreaterThanOrEqual(4);
     expect(screen.getAllByRole('progressbar').length).toBeGreaterThanOrEqual(5);
+  });
+
+  it('toggles lesson completion directly from the course syllabus', async () => {
+    localStorage.clear();
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /^Cursos$/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /Abrir curso/i })[1]);
+
+    const toggle = screen.getByRole('button', { name: /Marcar hecha: Lección 2\.1/ });
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: /Marcar como no hecha: Lección 2\.1/ }).getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('piano-progress') ?? '{}').completedScoreIds).toContain('c2-corsair-main'));
   });
 
   it('shows estimated mastery time in Practicar and a Cursos syllabus', () => {
