@@ -20,7 +20,7 @@ import LessonBriefCard from './components/LessonBriefCard';
 import GymView from './components/GymView';
 import LessonStepper from './components/LessonStepper';
 
-export const APP_VERSION = 'v1.7';
+export const APP_VERSION = 'v1.8';
 
 type StudioTab = 'Practicar' | 'Cursos' | 'Gimnasio';
 

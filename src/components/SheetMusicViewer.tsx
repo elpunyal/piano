@@ -4,7 +4,7 @@ import { Maximize2, Minimize2, Music2, Repeat2 } from 'lucide-react';
 import type { ScoreData, ExpectedNote } from '../types/music';
 import { annotateMusicXmlWithNoteNames } from '../core/notation/noteLabels';
 
-type OsmdWithCursor = { Zoom: number; render: () => void; cursor: { show: () => void; reset: () => void; next: () => void; cursorElement?: HTMLElement; GNotesUnderCursor?: () => Array<{ getSVGGElement?: () => SVGElement }> } };
+type OsmdWithCursor = { Zoom: number; render: () => void; cursor: { show: () => void; reset: () => void; next: () => void; cursorElement?: HTMLElement; GNotesUnderCursor?: () => Array<{ getSVGGElement?: () => SVGElement; sourceNote?: { Length?: { RealValue?: number } } }> } };
 
 export interface SheetMusicViewerProps {
   score: ScoreData;
@@ -41,18 +41,43 @@ export default function SheetMusicViewer({ score, step, loop, currentExpected: _
   const osmdRef = useRef<OsmdWithCursor | null>(null);
   const cursorStep = useRef(0);
   const renderedScoreId = useRef<string | null>(null);
+  const prevBeat = useRef<number | undefined>(undefined);
+  const heldNotesRef = useRef<Array<{ el: SVGElement; startBeat: number; endBeat: number }>>([]);
 
-  const syncActiveHighlight = (osmd: OsmdWithCursor) => {
+  const clearHeldNotes = () => {
+    heldNotesRef.current.forEach(({ el }) => el.classList.remove('osmd-note-active'));
+    heldNotesRef.current = [];
+  };
+
+  const syncActiveHighlight = (osmd: OsmdWithCursor, activeBeat?: number) => {
     try {
-      host.current?.querySelectorAll('.osmd-note-active').forEach((note) => note.classList.remove('osmd-note-active'));
+      heldNotesRef.current = heldNotesRef.current.filter((entry) => {
+        if (activeBeat === undefined || activeBeat < entry.startBeat - 0.01 || activeBeat >= entry.endBeat - 0.01) {
+          entry.el.classList.remove('osmd-note-active');
+          return false;
+        }
+        entry.el.classList.add('osmd-note-active');
+        return true;
+      });
       osmd.cursor.GNotesUnderCursor?.().forEach((gNote) => {
-        gNote.getSVGGElement?.()?.classList.add('osmd-note-active');
+        const el = gNote.getSVGGElement?.();
+        if (!el) return;
+        const realValue = gNote.sourceNote?.Length?.RealValue;
+        const durationBeats = typeof realValue === 'number' && Number.isFinite(realValue) && realValue > 0
+          ? realValue * (score.timeSignature.denominator || 4)
+          : score.expectedNotes.find((note) => Math.abs(note.startBeat - (activeBeat ?? 0)) <= 0.01) ? 1 : 1;
+        const startBeat = activeBeat ?? 0;
+        el.classList.add('osmd-note-active');
+        heldNotesRef.current = heldNotesRef.current.filter((entry) => entry.el !== el);
+        heldNotesRef.current.push({ el, startBeat, endBeat: startBeat + durationBeats });
       });
     } catch { /* Cursor notes may be unavailable for an incomplete score. */ }
   };
 
   useEffect(() => {
     let cancelled = false;
+    clearHeldNotes();
+    prevBeat.current = undefined;
     const render = async () => {
       if (!host.current || typeof window === 'undefined') return;
       try {
@@ -91,6 +116,7 @@ export default function SheetMusicViewer({ score, step, loop, currentExpected: _
     const osmd = osmdRef.current;
     if (!osmd) return;
     const preserve = cursorStep.current;
+    clearHeldNotes();
     try {
       osmd.Zoom = sheetZoom;
       osmd.render();
@@ -109,7 +135,8 @@ export default function SheetMusicViewer({ score, step, loop, currentExpected: _
       osmd.cursor.show();
       const targetBeat = demoPlaying && currentBeat !== undefined ? currentBeat : score.expectedNotes[step]?.startBeat;
       const targetStep = targetBeat === undefined ? step : score.expectedNotes.filter((note) => note.startBeat < targetBeat - 0.01).reduce((beats, note) => beats.add(note.startBeat), new Set<number>()).size;
-      if (renderedScoreId.current !== score.id || targetStep < cursorStep.current) {
+      if (renderedScoreId.current !== score.id || targetStep < cursorStep.current || (targetBeat !== undefined && prevBeat.current !== undefined && targetBeat < prevBeat.current)) {
+        clearHeldNotes();
         osmd.cursor.reset();
         cursorStep.current = 0;
         renderedScoreId.current = score.id;
@@ -118,7 +145,8 @@ export default function SheetMusicViewer({ score, step, loop, currentExpected: _
         osmd.cursor.next();
         cursorStep.current++;
       }
-      syncActiveHighlight(osmd);
+      syncActiveHighlight(osmd, targetBeat);
+      prevBeat.current = targetBeat;
     } catch { /* Keep the UI usable if OSMD cannot move its cursor. */ }
   }, [step, score.id, currentBeat, demoPlaying, score.expectedNotes]);
 

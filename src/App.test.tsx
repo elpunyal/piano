@@ -51,6 +51,35 @@ describe('SheetMusicViewer demo cursor', () => {
     expect(previous.classList.contains('osmd-note-active')).toBe(false);
   });
 
+  it('keeps held notes highlighted for their full beat duration', async () => {
+    localStorage.clear();
+    const base = ALL_SCORES[0].expectedNotes[0];
+    const score = { ...ALL_SCORES[0], expectedNotes: [
+      { ...base, id: 'right-0', hand: 'right' as const, startBeat: 0 },
+      { ...base, id: 'left-0', hand: 'left' as const, startBeat: 0 },
+      { ...base, id: 'right-1', hand: 'right' as const, startBeat: 1 },
+      { ...base, id: 'left-2', hand: 'left' as const, startBeat: 2 },
+    ] };
+    const notes = [0, 1, 2, 3].map(() => document.createElementNS('http://www.w3.org/2000/svg', 'g'));
+    const view = render(<SheetMusicViewer score={score} step={0} loop={[1, 1]} currentBeat={0} demoPlaying />);
+    await waitFor(() => expect(osmdInstances.length).toBeGreaterThan(0));
+    const cursor = osmdInstances.at(-1)!.cursor;
+    const note = (element: SVGElement, realValue: number) => ({ getSVGGElement: () => element, sourceNote: { Length: { RealValue: realValue } } });
+    cursor.GNotesUnderCursor = vi.fn(() => [note(notes[0], 0.25), note(notes[1], 0.5)]);
+    view.rerender(<SheetMusicViewer score={score} step={1} loop={[1, 1]} currentBeat={0} demoPlaying />);
+    await waitFor(() => expect(notes[0].classList.contains('osmd-note-active')).toBe(true));
+    expect(notes[1].classList.contains('osmd-note-active')).toBe(true);
+    cursor.GNotesUnderCursor = vi.fn(() => [note(notes[2], 0.25)]);
+    view.rerender(<SheetMusicViewer score={score} step={0} loop={[1, 1]} currentBeat={1} demoPlaying />);
+    await waitFor(() => expect(notes[2].classList.contains('osmd-note-active')).toBe(true));
+    expect(notes[0].classList.contains('osmd-note-active')).toBe(false);
+    expect(notes[1].classList.contains('osmd-note-active')).toBe(true);
+    cursor.GNotesUnderCursor = vi.fn(() => [note(notes[3], 0.5)]);
+    view.rerender(<SheetMusicViewer score={score} step={0} loop={[1, 1]} currentBeat={2} demoPlaying />);
+    await waitFor(() => expect(notes[3].classList.contains('osmd-note-active')).toBe(true));
+    expect(notes[1].classList.contains('osmd-note-active')).toBe(false);
+  });
+
   it('does not render the upcoming notes panel, including during the demo', () => {
     localStorage.clear();
     const score = ALL_SCORES[0];
@@ -101,7 +130,7 @@ describe('Piano Return Studio', () => {
     localStorage.clear();
     render(<App />);
     const versionBadge = screen.getByLabelText(`Versión ${APP_VERSION}`);
-    expect(versionBadge.textContent).toBe('v1.7');
+    expect(versionBadge.textContent).toBe('v1.8');
     expect(versionBadge.closest('header')).toBeTruthy();
   });
 
