@@ -2,9 +2,41 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App, { APP_VERSION } from './App';
 import LessonStepper from './components/LessonStepper';
+import SheetMusicViewer from './components/SheetMusicViewer';
+import { ALL_SCORES } from './curriculum/curriculumData';
 
-const { osmdInstances } = vi.hoisted(() => ({ osmdInstances: [] as Array<{ Zoom: number; cursor: { show: () => void; reset: () => void; next: () => void } }> }));
-vi.mock('opensheetmusicdisplay', () => ({ OpenSheetMusicDisplay: class { cursor = { show() {}, reset() {}, next() {} }; Zoom = 1; async load() {} render() { return undefined; } constructor(_host: HTMLElement, _options: unknown) { osmdInstances.push(this); } } }));
+const { osmdInstances } = vi.hoisted(() => ({ osmdInstances: [] as Array<{ Zoom: number; cursor: { show: () => void; reset: () => void; next: ReturnType<typeof vi.fn> } }> }));
+vi.mock('opensheetmusicdisplay', () => ({ OpenSheetMusicDisplay: class { cursor = { show: vi.fn(), reset: vi.fn(), next: vi.fn() }; Zoom = 1; async load() {} render() { return undefined; } constructor(_host: HTMLElement, _options: unknown) { osmdInstances.push(this); } } }));
+
+describe('SheetMusicViewer demo cursor', () => {
+  it('moves once per distinct beat when a grand-staff chord advances', async () => {
+    localStorage.clear();
+    const base = ALL_SCORES[0].expectedNotes[0];
+    const score = { ...ALL_SCORES[0], expectedNotes: [
+      { ...base, id: 'right-0', pitch: 60, hand: 'right' as const, startBeat: 0 },
+      { ...base, id: 'left-0', pitch: 48, hand: 'left' as const, startBeat: 0 },
+      { ...base, id: 'right-1', pitch: 62, hand: 'right' as const, startBeat: 1 },
+    ] };
+    const view = render(<SheetMusicViewer score={score} step={0} loop={[1, 1]} currentBeat={0} />);
+    await waitFor(() => expect(osmdInstances.length).toBeGreaterThan(0));
+    const cursor = osmdInstances.at(-1)!.cursor;
+    expect(cursor.next).toHaveBeenCalledTimes(0);
+
+    view.rerender(<SheetMusicViewer score={score} step={2} loop={[1, 1]} currentBeat={1} />);
+    await waitFor(() => expect(cursor.next).toHaveBeenCalledTimes(1));
+    expect(cursor.next).toHaveBeenCalledTimes(1);
+  });
+
+  it('labels the live demo notes and highlights their pills', () => {
+    localStorage.clear();
+    const score = ALL_SCORES[0];
+    const active = score.expectedNotes.slice(0, 2);
+    render(<SheetMusicViewer score={score} step={0} loop={[1, 1]} currentExpected={active} isDemoPlaying />);
+    expect(screen.getByText('Tocando ahora')).toBeTruthy();
+    const pills = document.querySelectorAll('.note-pill.note-demo-active');
+    expect(pills.length).toBe(active.length);
+  });
+});
 
 describe('Piano Return Studio', () => {
   it('keeps the header compact and toggles the studio status details', () => {
@@ -29,7 +61,7 @@ describe('Piano Return Studio', () => {
     localStorage.clear();
     render(<App />);
     const versionBadge = screen.getByLabelText(`Versión ${APP_VERSION}`);
-    expect(versionBadge.textContent).toBe('v1.3');
+    expect(versionBadge.textContent).toBe('v1.4');
     expect(versionBadge.closest('header')).toBeTruthy();
   });
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'piano-return-studio-v1.3';
+const CACHE_NAME = 'piano-return-studio-v1.4';
 const PRECACHE_URLS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
