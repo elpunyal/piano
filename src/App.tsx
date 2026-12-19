@@ -61,6 +61,7 @@ export default function App() {
   const [welcomeDismissed, setWelcomeDismissed] = useState(() => localStorage.getItem('piano-welcome-dismissed') === 'true');
   const [lessonProgress, setLessonProgress] = useState<Record<string, { hasHeardDemo: boolean; hasPracticedWait: boolean; hasPassedTempo: boolean }>>({});
   const [status, setStatus] = useState<MidiSourceStatus>();
+  const statusRef = useRef<MidiSourceStatus | undefined>(undefined);
   const [micActive, setMicActive] = useState(false);
   const [stateSynced, setStateSynced] = useState(false);
   const [localOnly, setLocalOnly] = useState(false);
@@ -180,7 +181,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    const removeStatus = manager.current.onStatusChange((value) => { setStatus(value); if (value.source === 'microphone') setMicActive(value.connected); });
+    const removeStatus = manager.current.onStatusChange((value) => { statusRef.current = value; setStatus(value); if (value.source === 'microphone') setMicActive(value.connected); });
     const removeEvents = manager.current.onEvent((event) => {
       if (event.type === 'noteon') {
         setPressed((notes) => notes.includes(event.pitch) ? notes : [...notes, event.pitch]);
@@ -253,9 +254,24 @@ export default function App() {
     audio.current.stopAll();
   }
 
-  function toggleMic() {
+  async function toggleMic() {
     if (micActive) manager.current.stopMicrophone();
-    else void manager.current.connectMicrophone();
+    else await manager.current.connectMicrophone();
+  }
+
+  async function handleStartWithMic() {
+    if (running && micActive) {
+      start();
+      return;
+    }
+    if (!micActive) {
+      await toggleMic();
+      if (!statusRef.current?.connected) {
+        setError(statusRef.current?.message ?? 'No se pudo activar el micrófono. Comprueba los permisos del navegador.');
+        return;
+      }
+    }
+    if (!running) start();
   }
 
   function virtualNote(pitch: number, on: boolean) {
@@ -361,9 +377,9 @@ export default function App() {
             <div className="flex flex-wrap items-center gap-3"><div className="flex items-center gap-3 rounded-2xl bg-[#241d18] px-4 py-3 text-amber-50"><span className={`h-3 w-3 rounded-full ${running && mode === 'tempo' && beatPulse ? 'bg-amber-300 shadow-[0_0_16px_4px_rgba(252,211,77,.6)]' : 'bg-amber-300/60'}`} /><strong>{Math.round(score.tempoBpm * tempo / 100)} BPM</strong></div>{(() => { const courseIndex = COURSES.findIndex((course) => course.scoreIds.includes(score.id)); const course = COURSES[courseIndex]; if (!course) return score.moduleId === 'generated' ? <><button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button><button type="button" onClick={() => handleDeleteGeneratedLesson(score.id)} className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800 transition hover:bg-rose-100"><Trash2 className="mr-2 inline" size={16}/>Eliminar lección</button></> : null; const scoreIndex = course.scoreIds.indexOf(score.id); const nextId = course.scoreIds[scoreIndex + 1] ?? COURSES[courseIndex + 1]?.scoreIds[0]; const next = scores.find((item) => item.id === nextId); return <><span className="rounded-full border border-[#e2d5c1] bg-[#e8decb] px-3 py-2 text-xs font-semibold text-slate-800">Curso {course.order} · {course.title}</span>{next ? <button onClick={() => selectScore(next)} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Siguiente lección →</button> : <button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button>}</>; })()}</div>
           </div>}
           {!focusMode && <LessonBriefCard score={score} guideOverride={generatedGuides[score.id]} />}
-          {!focusMode && <PracticeControls running={running} onStart={start} onReset={reset} demoPlaying={demoPlaying} onToggleDemo={toggleDemo} viewMode={viewMode} setViewMode={setViewMode} mode={mode} setMode={setMode} hand={hand} setHand={setHand} tempo={tempo} setTempo={setTempo} auto={auto} setAuto={setAuto} metronome={metronome} setMetronome={setMetronome} loop={loop} maxMeasure={score.totalMeasures} setLoop={setLoop} connectMidi={() => void manager.current.connectWebMidi()} connectBridge={() => manager.current.connectWebSocket(`ws://${location.hostname}:3001/ws/midi`)} micActive={micActive} onToggleMic={toggleMic} status={status} lan={lan} showNoteNames={showNoteNames} onToggleNoteNames={() => setShowNoteNames((value) => !value)} />}
+          {!focusMode && <PracticeControls running={running} onStart={start} onStartWithMic={() => void handleStartWithMic()} baseBpm={score.tempoBpm} onReset={reset} demoPlaying={demoPlaying} onToggleDemo={toggleDemo} viewMode={viewMode} setViewMode={setViewMode} mode={mode} setMode={setMode} hand={hand} setHand={setHand} tempo={tempo} setTempo={setTempo} auto={auto} setAuto={setAuto} metronome={metronome} setMetronome={setMetronome} loop={loop} maxMeasure={score.totalMeasures} setLoop={setLoop} connectMidi={() => void manager.current.connectWebMidi()} connectBridge={() => manager.current.connectWebSocket(`ws://${location.hostname}:3001/ws/midi`)} micActive={micActive} onToggleMic={toggleMic} status={status} lan={lan} showNoteNames={showNoteNames} onToggleNoteNames={() => setShowNoteNames((value) => !value)} />}
           {!focusMode && <LessonStepper hasHeardDemo={lessonProgress[score.id]?.hasHeardDemo ?? false} hasPracticedWait={lessonProgress[score.id]?.hasPracticedWait ?? false} hasPassedTempo={lessonProgress[score.id]?.hasPassedTempo ?? false} hasDiagnosis={Boolean(diagnosis)} micActive={micActive} hand={hand} onPlayDemo={toggleDemo} onStartWait={() => { setMode('wait'); start(); }} onStartTempo={() => { setMode('tempo'); if (tempo >= 100) setTempo(80); start(); }} onOpenTeacher={() => setTeacherOpen(true)} onSetRightHand={() => setHand('right')} />}
-          {viewMode !== 'falling' && <SheetMusicViewer score={score} step={step} loop={loop} currentExpected={currentExpectedNotes} isDemoPlaying={demoPlaying} showNoteNames={showNoteNames} onToggleNoteNames={() => setShowNoteNames((value) => !value)} focusMode={focusMode} onToggleFocusMode={() => setFocusMode((value) => !value)} running={running} demoPlaying={demoPlaying} onTogglePractice={running ? reset : start} onToggleDemo={toggleDemo} />}
+          {viewMode !== 'falling' && <SheetMusicViewer score={score} step={step} loop={loop} currentExpected={currentExpectedNotes} isDemoPlaying={demoPlaying} showNoteNames={showNoteNames} onToggleNoteNames={() => setShowNoteNames((value) => !value)} focusMode={focusMode} onToggleFocusMode={() => setFocusMode((value) => !value)} hand={hand} onChangeHand={setHand} running={running} demoPlaying={demoPlaying} micActive={micActive} tempoPercent={tempo} effectiveBpm={Math.round(score.tempoBpm * tempo / 100)} onChangeTempo={setTempo} onStartWithMic={() => void handleStartWithMic()} onTogglePractice={running ? reset : start} onToggleDemo={toggleDemo} />}
           {viewMode !== 'sheet' && <FallingNotesCanvas notes={score.expectedNotes.filter((note) => hand === 'both' || note.hand === hand || note.hand === 'both')} currentBeat={currentBeat} active={running || demoPlaying} />}
           <VirtualKeyboard pressed={pressed} expected={currentExpectedNotes} demoPitches={demoActivePitches} sustain={sustain} onNote={virtualNote} onSustain={(down) => manager.current.emitVirtualSustain(down)} docked={dockedKeyboard} collapsed={keyboardCollapsed} onToggleDock={() => setDockedKeyboard((value) => !value)} onToggleCollapse={() => setKeyboardCollapsed((value) => !value)} />
         </section>

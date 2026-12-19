@@ -1,4 +1,4 @@
-const CACHE_NAME = 'piano-return-studio-v1';
+const CACHE_NAME = 'piano-return-studio-v2';
 const PRECACHE_URLS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -23,7 +23,7 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((response) => {
           if (response.ok) void caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
           return response;

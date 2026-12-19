@@ -7,6 +7,68 @@ const { osmdInstances } = vi.hoisted(() => ({ osmdInstances: [] as Array<{ Zoom:
 vi.mock('opensheetmusicdisplay', () => ({ OpenSheetMusicDisplay: class { cursor = { show() {}, reset() {}, next() {} }; Zoom = 1; async load() {} render() { return undefined; } constructor(_host: HTMLElement, _options: unknown) { osmdInstances.push(this); } } }));
 
 describe('Piano Return Studio', () => {
+  it('adjusts piano speed and displayed BPM in the main and Solo partitura bars', () => {
+    localStorage.clear();
+    render(<App />);
+
+    const speedGroup = screen.getByRole('group', { name: 'Velocidad del piano' });
+    const readout = () => within(speedGroup).getByRole('button', { name: 'Restablecer velocidad' }).textContent;
+    expect(readout()).toBe('100% · 136 BPM');
+    fireEvent.click(within(speedGroup).getByRole('button', { name: 'Reducir velocidad' }));
+    expect(readout()).toBe('95% · 129 BPM');
+    fireEvent.click(within(speedGroup).getByRole('button', { name: 'Aumentar velocidad' }));
+    expect(readout()).toBe('100% · 136 BPM');
+    fireEvent.click(within(speedGroup).getByRole('button', { name: 'Reducir velocidad' }));
+    fireEvent.click(within(speedGroup).getByRole('button', { name: 'Restablecer velocidad' }));
+    expect(readout()).toBe('100% · 136 BPM');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Solo partitura' }));
+    const focusSpeedGroup = screen.getByRole('group', { name: 'Velocidad del piano' });
+    fireEvent.click(within(focusSpeedGroup).getByRole('button', { name: 'Reducir velocidad' }));
+    expect(within(focusSpeedGroup).getByRole('button', { name: 'Restablecer velocidad' }).textContent).toBe('95% · 129 BPM');
+  });
+  it('starts practice and microphone listening from either one-tap button', async () => {
+    localStorage.clear();
+    const stopTrack = vi.fn();
+    vi.stubGlobal('navigator', { ...navigator, mediaDevices: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop: stopTrack }] }) } });
+    vi.stubGlobal('AudioContext', class { state = 'running'; createAnalyser() { return { fftSize: 2048, getFloatTimeDomainData() {} }; } createMediaStreamSource() { return { connect() {} }; } close() {} });
+    render(<App />);
+
+    const listenButton = screen.getByRole('button', { name: 'Tocar y escuchar' });
+    fireEvent.click(listenButton);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Escuchando…' }).getAttribute('aria-pressed')).toBe('true'));
+    expect(screen.getByRole('button', { name: 'Evaluar toma' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Solo partitura' }));
+    const focusListenButton = screen.getByRole('button', { name: 'Escuchando…' });
+    expect(focusListenButton.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(focusListenButton);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Practicar' })).toBeTruthy());
+    vi.unstubAllGlobals();
+  });
+  it('makes hand selection immediately accessible in the controls and Solo partitura', () => {
+    localStorage.clear();
+    render(<App />);
+
+    const controls = screen.getByRole('region', { name: 'Controles del estudio' });
+    const mainHandGroup = within(controls).getByRole('group', { name: 'Selección de manos' });
+    expect(within(mainHandGroup).getByRole('button', { name: 'Ambas manos' }).getAttribute('aria-pressed')).toBe('true');
+    for (const label of ['Solo mano derecha', 'Solo mano izquierda', 'Ambas manos']) {
+      const button = within(mainHandGroup).getByRole('button', { name: label });
+      fireEvent.click(button);
+      expect(button.getAttribute('aria-pressed')).toBe('true');
+      for (const other of within(mainHandGroup).getAllByRole('button')) {
+        if (other !== button) expect(other.getAttribute('aria-pressed')).toBe('false');
+      }
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: 'Solo partitura' }));
+    const focusGroup = screen.getByRole('group', { name: 'Selección de manos' });
+    const leftHand = within(focusGroup).getByRole('button', { name: 'Solo mano izquierda' });
+    fireEvent.click(leftHand);
+    expect(leftHand.getAttribute('aria-pressed')).toBe('true');
+    expect(within(focusGroup).getByRole('button', { name: 'Ambas manos' }).getAttribute('aria-pressed')).toBe('false');
+  });
   it('zooms the sheet music, persists percentages, and clamps at both limits', async () => {
     localStorage.clear();
     render(<App />);
