@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { OpenSheetMusicDisplay } from 'opensheetmusicdisplay';
 import { Maximize2, Minimize2, Music2, Repeat2 } from 'lucide-react';
-import { formatSpanishNoteName } from '../core/drills/SightReadingDrill';
 import type { ScoreData, ExpectedNote } from '../types/music';
 import { annotateMusicXmlWithNoteNames } from '../core/notation/noteLabels';
 
-type OsmdWithCursor = { Zoom: number; render: () => void; cursor: { show: () => void; reset: () => void; next: () => void } };
+type OsmdWithCursor = { Zoom: number; render: () => void; cursor: { show: () => void; reset: () => void; next: () => void; cursorElement?: HTMLElement; GNotesUnderCursor?: () => Array<{ getSVGGElement?: () => SVGElement }> } };
 
 export interface SheetMusicViewerProps {
   score: ScoreData;
@@ -29,9 +28,11 @@ export interface SheetMusicViewerProps {
   effectiveBpm?: number;
   currentBeat?: number;
   onChangeTempo?: (tempo: number) => void;
+  mode?: 'wait' | 'tempo';
+  onChangeMode?: (mode: 'wait' | 'tempo') => void;
 }
 
-export default function SheetMusicViewer({ score, step, loop, currentExpected, isDemoPlaying = false, showNoteNames = false, onToggleNoteNames, focusMode = false, onToggleFocusMode, hand = 'both', onChangeHand, running = false, demoPlaying = false, onTogglePractice, onStartWithMic, micActive = false, onToggleDemo, tempoPercent, effectiveBpm, currentBeat, onChangeTempo }: SheetMusicViewerProps) {
+export default function SheetMusicViewer({ score, step, loop, currentExpected: _currentExpected, isDemoPlaying: _isDemoPlaying = false, showNoteNames = false, onToggleNoteNames, focusMode = false, onToggleFocusMode, hand = 'both', onChangeHand, running = false, demoPlaying = false, onTogglePractice, onStartWithMic, micActive = false, onToggleDemo, tempoPercent, effectiveBpm, currentBeat, onChangeTempo, mode = 'wait', onChangeMode }: SheetMusicViewerProps) {
   const host = useRef<HTMLDivElement>(null);
   const [sheetZoom, setSheetZoom] = useState(() => { const saved = Number(localStorage.getItem('piano-sheet-zoom')); return Number.isFinite(saved) && saved >= 0.6 && saved <= 1.6 ? saved : 1; });
   useEffect(() => { localStorage.setItem('piano-sheet-zoom', String(sheetZoom)); }, [sheetZoom]);
@@ -41,13 +42,22 @@ export default function SheetMusicViewer({ score, step, loop, currentExpected, i
   const cursorStep = useRef(0);
   const renderedScoreId = useRef<string | null>(null);
 
+  const syncActiveHighlight = (osmd: OsmdWithCursor) => {
+    try {
+      host.current?.querySelectorAll('.osmd-note-active').forEach((note) => note.classList.remove('osmd-note-active'));
+      osmd.cursor.GNotesUnderCursor?.().forEach((gNote) => {
+        gNote.getSVGGElement?.()?.classList.add('osmd-note-active');
+      });
+    } catch { /* Cursor notes may be unavailable for an incomplete score. */ }
+  };
+
   useEffect(() => {
     let cancelled = false;
     const render = async () => {
       if (!host.current || typeof window === 'undefined') return;
       try {
         if (cancelled || !host.current) return;
-        const osmd = new OpenSheetMusicDisplay(host.current, { autoResize: true, drawTitle: true, cursorsOptions: [{ type: 0, color: '#d97706', alpha: 0.45, follow: true }] });
+        const osmd = new OpenSheetMusicDisplay(host.current, { autoResize: true, drawTitle: true, cursorsOptions: [{ type: 0, color: '#f59e0b', alpha: 0.35, follow: true }] });
         osmd.Zoom = sheetZoomRef.current;
         await osmd.load(showNoteNames ? annotateMusicXmlWithNoteNames(score.musicXml) : score.musicXml);
         if (cancelled) return;
@@ -63,6 +73,7 @@ export default function SheetMusicViewer({ score, step, loop, currentExpected, i
           cursorOsmd.cursor.reset();
           for (let index = 0; index < step; index++) cursorOsmd.cursor.next();
           cursorStep.current = step;
+          syncActiveHighlight(cursorOsmd);
         } catch { /* OSMD cursor may be unavailable for an incomplete score. */ }
       } catch { /* Keep the studio usable in jsdom and for malformed MusicXML. */ }
     };
@@ -87,6 +98,7 @@ export default function SheetMusicViewer({ score, step, loop, currentExpected, i
       osmd.cursor.reset();
       for (let index = 0; index < preserve; index++) osmd.cursor.next();
       cursorStep.current = preserve;
+      syncActiveHighlight(osmd);
     } catch { /* Cursor unavailable for incomplete scores. */ }
   }, [sheetZoom]);
 
@@ -95,45 +107,30 @@ export default function SheetMusicViewer({ score, step, loop, currentExpected, i
     if (!osmd) return;
     try {
       osmd.cursor.show();
-      if (step === 0 || renderedScoreId.current !== score.id || step < cursorStep.current) {
+      const targetBeat = demoPlaying && currentBeat !== undefined ? currentBeat : score.expectedNotes[step]?.startBeat;
+      const targetStep = targetBeat === undefined ? step : score.expectedNotes.filter((note) => note.startBeat < targetBeat - 0.01).reduce((beats, note) => beats.add(note.startBeat), new Set<number>()).size;
+      if (renderedScoreId.current !== score.id || targetStep < cursorStep.current) {
         osmd.cursor.reset();
         cursorStep.current = 0;
         renderedScoreId.current = score.id;
       }
-      const targetBeat = demoPlaying && currentBeat !== undefined ? currentBeat : score.expectedNotes[step]?.startBeat;
-      const targetStep = targetBeat === undefined ? step : score.expectedNotes.filter((note) => note.startBeat < targetBeat - 0.01).reduce((beats, note) => beats.add(note.startBeat), new Set<number>()).size;
       while (cursorStep.current < targetStep) {
         osmd.cursor.next();
         cursorStep.current++;
       }
+      syncActiveHighlight(osmd);
     } catch { /* Keep the UI usable if OSMD cannot move its cursor. */ }
   }, [step, score.id, currentBeat, demoPlaying, score.expectedNotes]);
-
-  const notes = currentExpected ?? score.expectedNotes.filter((note, index) => {
-    const beat = score.expectedNotes[step]?.startBeat ?? 0;
-    return index >= step && note.startBeat === beat;
-  }).slice(0, 5);
-  const measure = notes[0]?.measure ?? score.expectedNotes[step]?.measure ?? score.totalMeasures;
 
   return (
     <section className="sheet-card bg-[#fffdf8] text-slate-900 border-[#dfd1bc] shadow-sm" aria-label="Partitura">
       <header className="sheet-header">
         {!focusMode && <div className="sheet-title"><span className="sheet-icon"><Music2 size={18} /></span><div><span className="sheet-kicker">PARTITURA DE CONCIERTO</span><h2>{score.title}</h2><p>{score.composer}</p></div></div>}
-        <div className="sheet-meta">{focusMode && onChangeHand && <div className="segmented-control sheet-hand-selector" role="group" aria-label="Selección de manos"><button type="button" className={hand === 'right' ? 'selected' : ''} aria-label="Solo mano derecha" aria-pressed={hand === 'right'} onClick={() => onChangeHand('right')}>MD</button><button type="button" className={hand === 'left' ? 'selected' : ''} aria-label="Solo mano izquierda" aria-pressed={hand === 'left'} onClick={() => onChangeHand('left')}>MI</button><button type="button" className={hand === 'both' ? 'selected' : ''} aria-label="Ambas manos" aria-pressed={hand === 'both'} onClick={() => onChangeHand('both')}>Ambas</button></div>}<span className="sheet-meta-pill">{score.keySignature}</span><span className="sheet-meta-pill">{score.timeSignature.numerator}/{score.timeSignature.denominator}</span><span className="loop-pill"><Repeat2 size={13} /> Compases {loop[0]}–{loop[1]}</span><button type="button" className="note-name-toggle" aria-pressed={showNoteNames} onClick={onToggleNoteNames}>Nombres en notas</button><div className="sheet-zoom-controls"><button type="button" aria-label="Reducir partitura" disabled={sheetZoom <= 0.6} onClick={() => setSheetZoom((zoom) => Math.max(0.6, Math.round((zoom - 0.1) * 10) / 10))}>−</button><button type="button" aria-label="Restablecer zoom" onClick={() => setSheetZoom(1)}>{Math.round(sheetZoom * 100)}%</button><button type="button" aria-label="Ampliar partitura" disabled={sheetZoom >= 1.6} onClick={() => setSheetZoom((zoom) => Math.min(1.6, Math.round((zoom + 0.1) * 10) / 10))}>+</button></div>{focusMode && <>{onChangeTempo && tempoPercent !== undefined && effectiveBpm !== undefined && <div className="tempo-stepper focus-tempo-stepper" role="group" aria-label="Velocidad del piano"><button type="button" aria-label="Reducir velocidad" disabled={tempoPercent <= 40} onClick={() => onChangeTempo(Math.max(40, tempoPercent - 5))}>−</button><button type="button" className="tempo-stepper-readout" aria-label="Restablecer velocidad" onClick={() => onChangeTempo(100)}>{tempoPercent}% · {effectiveBpm} BPM</button><button type="button" aria-label="Aumentar velocidad" disabled={tempoPercent >= 130} onClick={() => onChangeTempo(Math.min(130, tempoPercent + 5))}>+</button></div>}<button type="button" className="focus-quick-action" onClick={onTogglePractice}>{running ? 'Pausar' : 'Practicar'}</button><button type="button" className={`focus-quick-action listen-practice-button ${running && micActive ? 'is-listening' : ''}`} onClick={onStartWithMic} aria-pressed={Boolean(running && micActive)}>{running && micActive ? <><span className="listening-dot"/>Escuchando…</> : 'Escuchar y tocar'}</button><button type="button" className="focus-quick-action" onClick={onToggleDemo}>{demoPlaying ? 'Parar Demo' : 'Demo'}</button></>}<button type="button" className="focus-toggle" aria-pressed={focusMode} onClick={onToggleFocusMode}>{focusMode ? <Minimize2 size={15}/> : <Maximize2 size={15}/>} {focusMode ? 'Mostrar cabecera' : 'Solo partitura'}</button></div>
+        <div className="sheet-meta">{focusMode && onChangeHand && <div className="segmented-control sheet-hand-selector" role="group" aria-label="Selección de manos"><button type="button" className={hand === 'right' ? 'selected' : ''} aria-label="Solo mano derecha" aria-pressed={hand === 'right'} onClick={() => onChangeHand('right')}>MD</button><button type="button" className={hand === 'left' ? 'selected' : ''} aria-label="Solo mano izquierda" aria-pressed={hand === 'left'} onClick={() => onChangeHand('left')}>MI</button><button type="button" className={hand === 'both' ? 'selected' : ''} aria-label="Ambas manos" aria-pressed={hand === 'both'} onClick={() => onChangeHand('both')}>Ambas</button></div>}<span className="sheet-meta-pill">{score.keySignature}</span><span className="sheet-meta-pill">{score.timeSignature.numerator}/{score.timeSignature.denominator}</span><span className="loop-pill"><Repeat2 size={13} /> Compases {loop[0]}–{loop[1]}</span><button type="button" className="note-name-toggle" aria-pressed={showNoteNames} onClick={onToggleNoteNames}>Nombres en notas</button><div className="sheet-zoom-controls"><button type="button" aria-label="Reducir partitura" disabled={sheetZoom <= 0.6} onClick={() => setSheetZoom((zoom) => Math.max(0.6, Math.round((zoom - 0.1) * 10) / 10))}>−</button><button type="button" aria-label="Restablecer zoom" onClick={() => setSheetZoom(1)}>{Math.round(sheetZoom * 100)}%</button><button type="button" aria-label="Ampliar partitura" disabled={sheetZoom >= 1.6} onClick={() => setSheetZoom((zoom) => Math.min(1.6, Math.round((zoom + 0.1) * 10) / 10))}>+</button></div>{focusMode && <>{onChangeMode && <div className="segmented-control focus-mode-selector" role="group" aria-label="Modo de práctica"><button type="button" className={mode === 'wait' ? 'selected' : ''} aria-pressed={mode === 'wait'} onClick={() => onChangeMode('wait')}>Espera</button><button type="button" className={mode === 'tempo' ? 'selected' : ''} aria-pressed={mode === 'tempo'} onClick={() => onChangeMode('tempo')}>Tempo</button></div>}{onChangeTempo && tempoPercent !== undefined && effectiveBpm !== undefined && <div className="tempo-stepper focus-tempo-stepper" role="group" aria-label="Velocidad del piano"><button type="button" aria-label="Reducir velocidad" disabled={tempoPercent <= 40} onClick={() => onChangeTempo(Math.max(40, tempoPercent - 5))}>−</button><button type="button" className="tempo-stepper-readout" aria-label="Restablecer velocidad" onClick={() => onChangeTempo(100)}>{tempoPercent}% · {effectiveBpm} BPM</button><button type="button" aria-label="Aumentar velocidad" disabled={tempoPercent >= 130} onClick={() => onChangeTempo(Math.min(130, tempoPercent + 5))}>+</button></div>}<button type="button" className="focus-quick-action" onClick={onTogglePractice}>{running ? 'Pausar' : 'Practicar'}</button><button type="button" className={`focus-quick-action listen-practice-button ${running && micActive ? 'is-listening' : ''}`} onClick={onStartWithMic} aria-pressed={Boolean(running && micActive)}>{running && micActive ? <><span className="listening-dot"/>Escuchando…</> : 'Escuchar y tocar'}</button><button type="button" className="focus-quick-action" onClick={onToggleDemo}>{demoPlaying ? 'Parar Demo' : 'Demo'}</button></>}<button type="button" className="focus-toggle" aria-pressed={focusMode} onClick={onToggleFocusMode}>{focusMode ? <Minimize2 size={15}/> : <Maximize2 size={15}/>} {focusMode ? 'Mostrar cabecera' : 'Solo partitura'}</button></div>
       </header>
-      <div className="sheet-notes-panel">
-        <div className="sheet-notes-heading"><span>{isDemoPlaying ? 'Tocando ahora' : 'Próximas notas'}</span><small>{isDemoPlaying ? 'Demo en curso' : `Compás ${measure}`}</small></div>
-        <div className="sheet-notes">
-          {notes.length ? notes.map((note) => (
-            <span key={note.id} className={`note-pill ${note.hand === 'left' ? 'note-left' : 'note-right'} ${isDemoPlaying ? 'note-demo-active' : ''}`}>
-              <span>{formatSpanishNoteName(note.pitch)}</span>
-              <small>{note.hand === 'left' ? 'MI' : 'MD'}</small>
-              {note.fingering !== undefined && <b>{note.fingering}</b>}
-            </span>
-          )) : <span className="sheet-finished">Fin de la pieza</span>}
-        </div>
+      <div className="osmd-sheet-frame">
+        <div ref={host} className="osmd-sheet" aria-label="Partitura musical" />
       </div>
-      <div ref={host} className="osmd-sheet" aria-label="Partitura musical" />
     </section>
   );
 }

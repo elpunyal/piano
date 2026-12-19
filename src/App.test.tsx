@@ -5,8 +5,8 @@ import LessonStepper from './components/LessonStepper';
 import SheetMusicViewer from './components/SheetMusicViewer';
 import { ALL_SCORES } from './curriculum/curriculumData';
 
-const { osmdInstances } = vi.hoisted(() => ({ osmdInstances: [] as Array<{ Zoom: number; cursor: { show: () => void; reset: () => void; next: ReturnType<typeof vi.fn> } }> }));
-vi.mock('opensheetmusicdisplay', () => ({ OpenSheetMusicDisplay: class { cursor = { show: vi.fn(), reset: vi.fn(), next: vi.fn() }; Zoom = 1; async load() {} render() { return undefined; } constructor(_host: HTMLElement, _options: unknown) { osmdInstances.push(this); } } }));
+const { osmdInstances } = vi.hoisted(() => ({ osmdInstances: [] as Array<{ Zoom: number; cursor: { show: () => void; reset: ReturnType<typeof vi.fn>; next: ReturnType<typeof vi.fn>; GNotesUnderCursor?: () => Array<{ getSVGGElement?: () => SVGElement }> } }> }));
+vi.mock('opensheetmusicdisplay', () => ({ OpenSheetMusicDisplay: class { cursor = { show: vi.fn(), reset: vi.fn(), next: vi.fn(), GNotesUnderCursor: vi.fn(() => []) }; Zoom = 1; async load() {} render() { return undefined; } constructor(_host: HTMLElement, _options: unknown) { osmdInstances.push(this); } } }));
 
 describe('SheetMusicViewer demo cursor', () => {
   it('moves once per distinct beat when a grand-staff chord advances', async () => {
@@ -27,14 +27,37 @@ describe('SheetMusicViewer demo cursor', () => {
     expect(cursor.next).toHaveBeenCalledTimes(1);
   });
 
-  it('labels the live demo notes and highlights their pills', () => {
+  it('advances the demo cursor without resetting at step zero and highlights only current SVG notes', async () => {
+    localStorage.clear();
+    const base = ALL_SCORES[0].expectedNotes[0];
+    const score = { ...ALL_SCORES[0], expectedNotes: [
+      { ...base, id: 'beat-0', startBeat: 0 },
+      { ...base, id: 'beat-1', startBeat: 1 },
+    ] };
+    const previous = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const active = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const view = render(<SheetMusicViewer score={score} step={0} loop={[1, 1]} currentBeat={0} demoPlaying isDemoPlaying />);
+    await waitFor(() => expect(osmdInstances.length).toBeGreaterThan(0));
+    const cursor = osmdInstances.at(-1)!.cursor;
+    document.querySelector('.osmd-sheet')?.append(previous, active);
+    cursor.GNotesUnderCursor = vi.fn(() => [{ getSVGGElement: () => previous }]);
+    view.rerender(<SheetMusicViewer score={score} step={0} loop={[1, 1]} currentBeat={1} demoPlaying isDemoPlaying />);
+    await waitFor(() => expect(cursor.next).toHaveBeenCalledTimes(1));
+    expect(cursor.reset).toHaveBeenCalledTimes(1);
+    expect(previous.classList.contains('osmd-note-active')).toBe(true);
+    cursor.GNotesUnderCursor = vi.fn(() => [{ getSVGGElement: () => active }]);
+    view.rerender(<SheetMusicViewer score={score} step={0} loop={[1, 1]} currentBeat={2} demoPlaying isDemoPlaying />);
+    await waitFor(() => expect(active.classList.contains('osmd-note-active')).toBe(true));
+    expect(previous.classList.contains('osmd-note-active')).toBe(false);
+  });
+
+  it('does not render the upcoming notes panel, including during the demo', () => {
     localStorage.clear();
     const score = ALL_SCORES[0];
     const active = score.expectedNotes.slice(0, 2);
     render(<SheetMusicViewer score={score} step={0} loop={[1, 1]} currentExpected={active} isDemoPlaying />);
-    expect(screen.getByText('Tocando ahora')).toBeTruthy();
-    const pills = document.querySelectorAll('.note-pill.note-demo-active');
-    expect(pills.length).toBe(active.length);
+    expect(document.querySelector('.sheet-notes-panel')).toBeNull();
+    expect(screen.queryByText('Próximas notas')).toBeNull();
   });
 });
 
@@ -61,7 +84,7 @@ describe('Piano Return Studio', () => {
     localStorage.clear();
     render(<App />);
     const versionBadge = screen.getByLabelText(`Versión ${APP_VERSION}`);
-    expect(versionBadge.textContent).toBe('v1.4');
+    expect(versionBadge.textContent).toBe('v1.5');
     expect(versionBadge.closest('header')).toBeTruthy();
   });
 
@@ -81,6 +104,12 @@ describe('Piano Return Studio', () => {
     expect(readout()).toBe('100% · 136 BPM');
 
     fireEvent.click(screen.getByRole('button', { name: 'Solo partitura' }));
+    const practiceMode = screen.getByRole('group', { name: 'Modo de práctica' });
+    expect(within(practiceMode).getByRole('button', { name: 'Espera' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(within(practiceMode).getByRole('button', { name: 'Tempo' }));
+    expect(within(practiceMode).getByRole('button', { name: 'Tempo' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(within(practiceMode).getByRole('button', { name: 'Espera' }));
+    expect(within(practiceMode).getByRole('button', { name: 'Espera' }).getAttribute('aria-pressed')).toBe('true');
     const focusSpeedGroup = screen.getByRole('group', { name: 'Velocidad del piano' });
     fireEvent.click(within(focusSpeedGroup).getByRole('button', { name: 'Reducir velocidad' }));
     expect(within(focusSpeedGroup).getByRole('button', { name: 'Restablecer velocidad' }).textContent).toBe('95% · 129 BPM');
@@ -174,17 +203,20 @@ describe('Piano Return Studio', () => {
     await waitFor(() => expect(localStorage.getItem('piano-focus-mode')).toBe('false'));
   });
 
-  it('keeps the practice keyboard docked by default and persists dock/collapse controls', () => {
+  it('keeps the practice keyboard docked and collapsed by default, with working collapse controls', () => {
     localStorage.clear();
     render(<App />);
     expect(screen.getByRole('button', { name: 'Fijado' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Mostrar piano' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar piano' }));
+    expect(screen.getByRole('button', { name: 'Plegar piano' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Plegar piano' }));
+    expect(screen.getByRole('button', { name: 'Mostrar piano' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Fijado' }));
     expect(screen.getByRole('button', { name: 'Fijar abajo' }).getAttribute('aria-pressed')).toBe('false');
     expect(localStorage.getItem('piano-docked-keyboard')).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: 'Fijar abajo' }));
     expect(localStorage.getItem('piano-docked-keyboard')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Plegar piano' }));
-    expect(screen.getByRole('button', { name: 'Mostrar piano' })).toBeTruthy();
   });
 
   it('renders the four guided lesson steps', () => {

@@ -71,7 +71,10 @@ button { font: inherit; }
 .sheet-notes { margin: 9px 0 0; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-weight: 600; }
 .note-pill { display: inline-flex; align-items: center; gap: 6px; background: #e0f2fe; color: #075985; border-radius: 9px; padding: 6px 9px; font-size: 12px; }
 .note-pill.note-demo-active { background: #fef3c7; color: #78350f; box-shadow: 0 0 0 2px #d97706, 0 2px 10px #d9770640; }
-.osmd-sheet img[id^="cursorImg"] { opacity: 1 !important; filter: drop-shadow(0 1px 2px #92400e80); }
+.osmd-sheet-frame { position: relative; }
+.osmd-sheet { position: relative; }
+.osmd-sheet img[id^="cursorImg"], .osmd-sheet [id^="cursorImg"] { display: none !important; }
+.osmd-note-active path, .osmd-note-active ellipse, .osmd-note-active rect { fill: #ea580c !important; stroke: #c2410c !important; filter: drop-shadow(0 0 4px rgba(234, 88, 12, 0.55)); }
 .note-pill small { color: #0369a1; font-size: 9px; font-weight: 800; }
 .note-pill b { display: grid; place-items: center; width: 17px; height: 17px; background: #f2ede4; border-radius: 50%; font-size: 10px; }
 .note-pill.note-left { color: #6d28d9; background: #ede9fe; }
@@ -158,6 +161,21 @@ button { font: inherit; }
 .tempo-stepper .tempo-stepper-readout { padding: 0 8px; white-space: nowrap; font-size: 12px; }
 .focus-tempo-stepper button { min-height: 30px; min-width: 30px; }
 .focus-tempo-stepper .tempo-stepper-readout { font-size: 11px; }
+/* Shared warm-ivory control language across studio and score-only toolbars. */
+.studio-controls { border-color: #e2d5c1; background: #fffdf9; box-shadow: 0 8px 24px #6b4f2a0d; }
+.studio-control-row > button, .studio-control-row .segmented-control, .studio-control-row .tempo-stepper, .studio-control-row .midi-connect,
+.sheet-meta > button, .sheet-meta .segmented-control, .sheet-meta .tempo-stepper, .sheet-meta .focus-quick-action, .sheet-meta .sheet-zoom-controls button { min-height: 36px; white-space: nowrap; }
+.studio-control-row .segmented-control, .sheet-meta .segmented-control { padding: 2px; border-color: #e2d5c1; border-radius: 999px; background: #f3ede3; }
+.studio-control-row .segmented-control button, .sheet-meta .segmented-control button { min-height: 30px; border-radius: 999px; color: #66513a; }
+.studio-control-row .segmented-control button.selected, .sheet-meta .segmented-control button.selected { background: #9a6b32; border-color: #9a6b32; color: white; box-shadow: none; }
+.studio-control-row .tempo-stepper, .sheet-meta .tempo-stepper { min-height: 36px; border-radius: 999px; }
+.studio-control-row .demo-button, .studio-control-row .listen-practice-button, .studio-control-row .practice-button, .studio-control-row .midi-connect, .sheet-meta .focus-quick-action, .sheet-meta .note-name-toggle, .sheet-meta .focus-toggle { height: 36px; min-height: 36px; border: 1px solid #e2d5c1; border-radius: 999px; background: #f7f2e9; color: #57432d; padding: 0 12px; white-space: nowrap; font-size: 12px; }
+.studio-control-row .practice-button { background: #8b5e2e !important; color: #fff !important; }
+.studio-control-row .demo-button { display: inline-flex; align-items: center; gap: 6px; }
+.sheet-meta { gap: 6px; }
+.focus-mode-selector { flex: 0 0 auto; }
+@media (min-width: 900px) { .studio-control-row > :not(:first-child) { position: relative; } }
+@media (max-width: 800px) { .studio-controls { padding: 10px; } .studio-control-row { gap: 6px; } }
 .hand-selector { flex: 0 0 auto; border-color: #a16207; background: #241d18; }
 .hand-selector button { min-width: 62px; color: #f5d9a8; }
 .hand-selector button.selected { border-color: #fbbf24; background: #a16207; color: #fff8e7; box-shadow: 0 0 14px #f59e0b66; }

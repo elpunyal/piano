@@ -15,7 +15,7 @@ export interface VirtualKeyboardProps {
   onToggleCollapse?: () => void;
 }
 
-export default function VirtualKeyboard({ pressed, expected, demoPitches = [], sustain, onNote, onSustain, docked = true, collapsed = false, onToggleDock, onToggleCollapse }: VirtualKeyboardProps) {
+export default function VirtualKeyboard({ pressed, expected, demoPitches = [], sustain, onNote, onSustain, docked = true, collapsed = docked, onToggleDock, onToggleCollapse }: VirtualKeyboardProps) {
   const [pedalToggle, setPedalToggle] = useState(false);
   const sustainDown = sustain || pedalToggle;
   const keys = Array.from({ length: 49 }, (_, index) => index + 36);
