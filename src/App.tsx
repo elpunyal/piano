@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Clock3, GraduationCap, Music, Trash2, Zap } from 'lucide-react';
+import { ChevronDown, Clock3, GraduationCap, Music, Trash2, Zap } from 'lucide-react';
 import { ALL_SCORES, COURSES, DEFAULT_START_SCORE_ID } from './curriculum/curriculumData';
 import { getEstimatedPracticeTime } from './curriculum/curriculum';
 import { generateAdaptiveLesson, type GeneratedLessonStyle } from './curriculum/lessonGenerator';
@@ -20,7 +20,7 @@ import LessonBriefCard from './components/LessonBriefCard';
 import GymView from './components/GymView';
 import LessonStepper from './components/LessonStepper';
 
-export const APP_VERSION = 'v1.2';
+export const APP_VERSION = 'v1.3';
 
 type StudioTab = 'Practicar' | 'Cursos' | 'Gimnasio';
 
@@ -45,6 +45,8 @@ export default function App() {
   const [tab, setTab] = useState<StudioTab>('Practicar');
   const [focusMode, setFocusMode] = useState(() => localStorage.getItem('piano-focus-mode') === 'true');
   const [teacherOpen, setTeacherOpen] = useState(false);
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const [mode, setMode] = useState<PracticeMode>('wait');
   const [hand, setHand] = useState<Hand>('both');
   const [tempo, setTempo] = useState(100);
@@ -135,6 +137,19 @@ export default function App() {
   useEffect(() => { localStorage.setItem('piano-docked-keyboard', String(dockedKeyboard)); }, [dockedKeyboard]);
   useEffect(() => { localStorage.setItem('piano-focus-mode', String(focusMode)); }, [focusMode]);
   useEffect(() => { if (tab !== 'Practicar' && focusMode) setFocusMode(false); }, [tab, focusMode]);
+  useEffect(() => {
+    if (!headerMenuOpen) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) setHeaderMenuOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setHeaderMenuOpen(false); };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [headerMenuOpen]);
   useEffect(() => {
     if (!focusMode) return;
     const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setFocusMode(false); };
@@ -357,23 +372,26 @@ export default function App() {
 
   return (
     <main className={`min-h-screen bg-[#f6f1e7] text-stone-900 ${focusMode && tab === 'Practicar' ? 'focus-mode-active' : ''}`}>
-      {!(tab === 'Practicar' && focusMode) && <header className="studio-header sticky top-0 z-30 border-b border-[#e2d5c1] bg-[#faf6ee]/95 px-4 backdrop-blur-xl md:px-8">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-black uppercase tracking-[.24em] text-amber-800">Piano Return Studio</p>
-            <h1 className="mt-1 text-lg font-bold">{score.title}</h1>
+      {!(tab === 'Practicar' && focusMode) && <header ref={headerRef} className="studio-header sticky top-0 z-30 border-b border-[#e2d5c1] bg-[#faf6ee]/95 px-3 backdrop-blur-xl sm:px-4 md:px-8">
+        <div className="studio-header-row relative mx-auto flex max-w-[1600px] items-center justify-between gap-2">
+          <nav className="flex min-w-0 items-center gap-1 overflow-x-auto" aria-label="Navegación principal">
+            {tabs.map(({ label, Icon }) => <button key={label} type="button" onClick={() => setTab(label)} className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold whitespace-nowrap transition sm:text-sm ${tab === label ? 'bg-[#e8decb] text-stone-900 shadow-sm' : 'bg-[#efe7da] text-slate-600 hover:bg-stone-200'}`}><Icon size={16} />{label}</button>)}
+          </nav>
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button type="button" onClick={() => setTeacherOpen(true)} className="relative min-h-10 rounded-full border border-[#e2d5c1] bg-[#efe7da] px-3 py-2 text-xs font-semibold text-stone-800 sm:text-sm">Profesor IA{diagnosis && !teacherOpen && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-500" aria-label="Nuevo diagnóstico"/>}</button>
+            <button type="button" onClick={() => setHeaderMenuOpen((open) => !open)} className="inline-flex min-h-10 items-center gap-1 rounded-full border border-[#e2d5c1] bg-[#efe7da] px-3 py-2 text-xs font-semibold text-stone-800" aria-expanded={headerMenuOpen} aria-label="Estado del estudio">Info<ChevronDown size={14} className={headerMenuOpen ? 'rotate-180 transition-transform' : 'transition-transform'} /></button>
+            <span aria-label={`Versión ${APP_VERSION}`} className="rounded-full border border-[#dcccb4] bg-[#f1e9dc] px-2 py-1.5 font-mono text-[10px] font-bold text-amber-900 sm:text-xs">{APP_VERSION}</span>
           </div>
-          <div className="flex items-center gap-3">
-            <button type="button" onClick={() => setTeacherOpen(true)} className="relative rounded-full border border-[#e2d5c1] bg-[#efe7da] px-4 py-2 text-sm font-semibold text-stone-800">Profesor IA{diagnosis && !teacherOpen && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-300" aria-label="Nuevo diagnóstico"/>}</button>
-            {stateSynced && <span className="rounded-full border border-[#e8decb] bg-[#efe7da] px-2 py-1 text-[10px] font-medium text-stone-600">{localOnly ? 'Guardado en dispositivo ✓' : 'Guardado ✓'}</span>}
-            <span className="rounded-full border border-[#e8decb] bg-[#efe7da] px-3 py-2 text-xs font-semibold text-amber-900">{progress.currentLevelLabel}</span>
-            <span className="rounded-full bg-[#efe7da] px-3 py-2 text-xs text-slate-600">{progress.completedScoreIds.length}/{ALL_SCORES.length} partituras</span>
-            <span aria-label={`Versión ${APP_VERSION}`} className="rounded-full border border-[#dcccb4] bg-[#f1e9dc] px-2.5 py-1.5 font-mono text-xs font-bold text-amber-900">{APP_VERSION}</span>
-          </div>
+          {headerMenuOpen && <section className="studio-status-popover absolute right-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border border-[#e2d5c1] bg-[#fffdf9] p-4 text-sm text-stone-800 shadow-xl" aria-label="Estado del estudio">
+            <p className="text-xs font-black uppercase tracking-[.18em] text-amber-800">Piano Return Studio</p>
+            <p className="mt-1 truncate font-semibold" title={score.title}>{score.title}</p>
+            <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <span className="rounded-lg bg-[#f6f1e7] px-3 py-2">{stateSynced ? (localOnly ? 'Guardado en dispositivo ✓' : 'Guardado ✓') : 'Guardando…'}</span>
+              <span className="rounded-lg bg-[#f6f1e7] px-3 py-2 font-semibold text-amber-900">{progress.currentLevelLabel}</span>
+              <span className="col-span-2 rounded-lg bg-[#f6f1e7] px-3 py-2">{progress.completedScoreIds.length}/{ALL_SCORES.length} partituras</span>
+            </div>
+          </section>}
         </div>
-        <nav className="mx-auto mt-4 flex max-w-[1600px] gap-2 overflow-x-auto" aria-label="Navegación principal">
-          {tabs.map(({ label, Icon }) => <button key={label} type="button" onClick={() => setTab(label)} className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${tab === label ? 'bg-[#e8decb] text-stone-900 shadow-sm' : 'bg-[#efe7da] text-slate-600 hover:bg-stone-200'}`}><Icon size={17} />{label}</button>)}
-        </nav>
       </header>}
       {error && <div role="alert" className="mx-auto mt-4 max-w-7xl rounded-xl bg-rose-400/15 p-4 text-rose-200">{error}<button onClick={() => setError('')} className="ml-4 underline">Cerrar</button></div>}
 

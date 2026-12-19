@@ -7,11 +7,29 @@ const { osmdInstances } = vi.hoisted(() => ({ osmdInstances: [] as Array<{ Zoom:
 vi.mock('opensheetmusicdisplay', () => ({ OpenSheetMusicDisplay: class { cursor = { show() {}, reset() {}, next() {} }; Zoom = 1; async load() {} render() { return undefined; } constructor(_host: HTMLElement, _options: unknown) { osmdInstances.push(this); } } }));
 
 describe('Piano Return Studio', () => {
+  it('keeps the header compact and toggles the studio status details', () => {
+    localStorage.clear();
+    render(<App />);
+    const toggle = screen.getByRole('button', { name: 'Estado del estudio' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeTruthy();
+    expect(screen.queryByText('Piano Return Studio')).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('Piano Return Studio')).toBeTruthy();
+    expect(screen.getByText(/Intermedio/)).toBeTruthy();
+    expect(screen.getByText(/partituras/)).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Piano Return Studio')).toBeNull();
+  });
+
   it('shows the app version in the header', () => {
     localStorage.clear();
     render(<App />);
     const versionBadge = screen.getByLabelText(`Versión ${APP_VERSION}`);
-    expect(versionBadge.textContent).toBe('v1.2');
+    expect(versionBadge.textContent).toBe('v1.3');
     expect(versionBadge.closest('header')).toBeTruthy();
   });
 
@@ -161,6 +179,7 @@ describe('Piano Return Studio', () => {
 
   it('renders three tabs, intermediate opening score, lesson brief, and demo control', () => {
     render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Estado del estudio' }));
     expect(screen.getByText('Piano Return Studio')).toBeTruthy();
     const navigation = screen.getByRole('navigation', { name: 'Navegación principal' });
     for (const label of [/^Practicar$/, /^Cursos$/, /^Gimnasio$/]) {
@@ -242,7 +261,7 @@ describe('Piano Return Studio', () => {
     const generated = JSON.parse(localStorage.getItem('piano-custom-scores') ?? '[]')[0] as { id: string; title: string };
 
     fireEvent.click(screen.getByRole('button', { name: /^Cursos$/i }));
-    expect(screen.getAllByText(generated.title)).toHaveLength(2);
+    expect(screen.getAllByText(generated.title)).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: `Eliminar ${generated.title}` }));
     await waitFor(() => expect(JSON.parse(localStorage.getItem('piano-custom-scores') ?? '[]')).toHaveLength(0));
     expect(screen.queryByText(generated.title)).toBeNull();

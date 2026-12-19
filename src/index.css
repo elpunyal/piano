@@ -26,7 +26,10 @@ button { font: inherit; }
 * { scrollbar-color: #a8a29e #f5f5f4; scrollbar-width: thin; }
 
 .app-shell { max-width: 1600px; margin: auto; padding: 20px clamp(14px, 3vw, 40px); }
-.studio-header { padding-top: calc(env(safe-area-inset-top, 0px) + 2rem); padding-bottom: 1rem; }
+.studio-header { padding-top: calc(env(safe-area-inset-top, 0px) + 0.65rem); padding-bottom: 0.65rem; }
+.studio-header-row { min-height: 40px; }
+.studio-status-popover { animation: studio-popover-in 140ms ease-out; }
+@keyframes studio-popover-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 .topbar, .score-heading, .sheet-toolbar, .control-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .topbar { padding: 10px 0 20px; }
 .topbar h1 { font-size: clamp(23px, 3vw, 34px); margin: 0; }
