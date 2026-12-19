@@ -28,7 +28,7 @@ export default function VirtualKeyboard({ pressed, expected, demoPitches = [], s
 
   return (
     <section className={`keyboard-deck !border-[#e2d5c1] !bg-stone-200/80 ${docked ? 'keyboard-docked' : ''}`} aria-label="Teclado de concierto">
-      <header className="keyboard-dock-header"><span>♪ En directo · notas esperadas y teclas iluminadas</span><div><button type="button" aria-pressed={docked} onClick={onToggleDock}>{docked ? 'Fijado' : 'Fijar abajo'}</button><button type="button" aria-expanded={!collapsed} onClick={onToggleCollapse}>{collapsed ? 'Mostrar piano' : 'Plegar piano'}</button></div></header>
+      <header className="keyboard-dock-header"><span>♪ En directo · notas esperadas y teclas iluminadas</span><div>{docked && <button type="button" className={`inline-sustain ${sustainDown ? 'active' : ''}`} aria-pressed={sustainDown} onClick={togglePedal}>Sustain {sustainDown ? 'ON' : 'OFF'}</button>}<button type="button" aria-pressed={docked} onClick={onToggleDock}>{docked ? 'Fijado' : 'Fijar abajo'}</button><button type="button" aria-expanded={!collapsed} onClick={onToggleCollapse}>{collapsed ? 'Mostrar piano' : 'Plegar piano'}</button></div></header>
       {!collapsed && <><div className="keyboard-scroll">
         <div className="keyboard" aria-label="Teclado virtual de Do2 a Do6">
           {keys.map((pitch) => {

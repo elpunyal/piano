@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { GraduationCap, Music, Zap } from 'lucide-react';
+import { GraduationCap, Music, Trash2, Zap } from 'lucide-react';
 import { ALL_SCORES, COURSES, DEFAULT_START_SCORE_ID } from './curriculum/curriculumData';
 import { generateAdaptiveLesson, type GeneratedLessonStyle } from './curriculum/lessonGenerator';
 import type { LessonGuide } from './curriculum/lessonGuides';
@@ -40,6 +40,7 @@ export default function App() {
     return availableScores.find((item) => item.id === savedId) ?? availableScores.find((item) => item.id === DEFAULT_START_SCORE_ID) ?? ALL_SCORES[0];
   });
   const [tab, setTab] = useState<StudioTab>('Practicar');
+  const [focusMode, setFocusMode] = useState(() => localStorage.getItem('piano-focus-mode') === 'true');
   const [teacherOpen, setTeacherOpen] = useState(false);
   const [mode, setMode] = useState<PracticeMode>('wait');
   const [hand, setHand] = useState<Hand>('both');
@@ -128,6 +129,14 @@ export default function App() {
     localStorage.setItem('piano-show-note-names', String(showNoteNames));
   }, [showNoteNames]);
   useEffect(() => { localStorage.setItem('piano-docked-keyboard', String(dockedKeyboard)); }, [dockedKeyboard]);
+  useEffect(() => { localStorage.setItem('piano-focus-mode', String(focusMode)); }, [focusMode]);
+  useEffect(() => { if (tab !== 'Practicar' && focusMode) setFocusMode(false); }, [tab, focusMode]);
+  useEffect(() => {
+    if (!focusMode) return;
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setFocusMode(false); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [focusMode]);
   useEffect(() => {
     localStorage.setItem('piano-welcome-dismissed', String(welcomeDismissed));
   }, [welcomeDismissed]);
@@ -296,6 +305,16 @@ export default function App() {
     setTab('Practicar');
   }
 
+  function handleDeleteGeneratedLesson(scoreId: string) {
+    setCustom((items) => items.filter((item) => item.id !== scoreId || item.moduleId !== 'generated'));
+    setGeneratedGuides((items) => { const { [scoreId]: _deleted, ...remaining } = items; return remaining; });
+    setLessonProgress((items) => { const { [scoreId]: _deleted, ...remaining } = items; return remaining; });
+    if (score.id === scoreId) {
+      const next = custom.find((item) => item.id !== scoreId && item.moduleId === 'generated');
+      selectScore(next ?? ALL_SCORES[0]);
+    }
+  }
+
   function selectScore(selected: ScoreData, options?: { mode?: PracticeMode; tempo?: number }) {
     stopDemo();
     if (running) reset();
@@ -314,8 +333,8 @@ export default function App() {
   ];
 
   return (
-    <main className="min-h-screen bg-[#f6f1e7] text-stone-900">
-      <header className="studio-header sticky top-0 z-30 border-b border-[#e2d5c1] bg-[#faf6ee]/95 px-4 backdrop-blur-xl md:px-8">
+    <main className={`min-h-screen bg-[#f6f1e7] text-stone-900 ${focusMode && tab === 'Practicar' ? 'focus-mode-active' : ''}`}>
+      {!(tab === 'Practicar' && focusMode) && <header className="studio-header sticky top-0 z-30 border-b border-[#e2d5c1] bg-[#faf6ee]/95 px-4 backdrop-blur-xl md:px-8">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-black uppercase tracking-[.24em] text-amber-800">Piano Return Studio</p>
@@ -331,26 +350,26 @@ export default function App() {
         <nav className="mx-auto mt-4 flex max-w-[1600px] gap-2 overflow-x-auto" aria-label="Navegación principal">
           {tabs.map(({ label, Icon }) => <button key={label} type="button" onClick={() => setTab(label)} className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition ${tab === label ? 'bg-[#e8decb] text-stone-900 shadow-sm' : 'bg-[#efe7da] text-slate-600 hover:bg-stone-200'}`}><Icon size={17} />{label}</button>)}
         </nav>
-      </header>
+      </header>}
       {error && <div role="alert" className="mx-auto mt-4 max-w-7xl rounded-xl bg-rose-400/15 p-4 text-rose-200">{error}<button onClick={() => setError('')} className="ml-4 underline">Cerrar</button></div>}
 
-      {tab === 'Practicar' && <div className="mx-auto max-w-[1600px] space-y-4 p-4 lg:p-8">
-        {progress.completedScoreIds.length === 0 && !welcomeDismissed && <section className="relative rounded-2xl border border-[#e2d5c1] bg-[#fffdf9] p-5 pr-14 text-slate-800 shadow-sm"><button type="button" aria-label="Cerrar bienvenida" onClick={() => { localStorage.setItem('piano-welcome-dismissed', 'true'); setWelcomeDismissed(true); }} className="absolute right-3 top-3 rounded-lg bg-[#e8decb] px-3 py-2">✕</button><h2 className="text-xl font-black">¡Bienvenido de vuelta al piano! Elegí cómo arrancar tu primera sesión:</h2><div className="mt-4 flex flex-wrap gap-3"><button type="button" onClick={() => { const selected = scores.find((item) => item.id === 'c1-hanon-virtuoso'); if (selected) selectScore(selected); localStorage.setItem('piano-welcome-dismissed', 'true'); setWelcomeDismissed(true); }} className="rounded-xl bg-amber-800 px-4 py-3 font-bold text-white">Empezar por Curso 1 (Retorno guiado)</button><button type="button" onClick={() => { const selected = scores.find((item) => item.id === 'c2-corsair-main'); if (selected) selectScore(selected); localStorage.setItem('piano-welcome-dismissed', 'true'); setWelcomeDismissed(true); }} className="rounded-xl bg-sky-700 px-4 py-3 font-bold text-white">Arrancar con El Corsario en 6/8 (Épico)</button></div><p className="mt-3 text-sm">Sin cable: tocá Micrófono arriba. Con cable USB-B: Ajustes → Conectar USB MIDI.</p></section>}
-        <section className="min-w-0 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
+      {tab === 'Practicar' && <div className={`mx-auto max-w-[1600px] ${focusMode ? 'focus-practice-shell' : 'space-y-4 p-4 lg:p-8'}`}>
+        {!focusMode && progress.completedScoreIds.length === 0 && !welcomeDismissed && <section className="relative rounded-2xl border border-[#e2d5c1] bg-[#fffdf9] p-5 pr-14 text-slate-800 shadow-sm"><button type="button" aria-label="Cerrar bienvenida" onClick={() => { localStorage.setItem('piano-welcome-dismissed', 'true'); setWelcomeDismissed(true); }} className="absolute right-3 top-3 rounded-lg bg-[#e8decb] px-3 py-2">✕</button><h2 className="text-xl font-black">¡Bienvenido de vuelta al piano! Elegí cómo arrancar tu primera sesión:</h2><div className="mt-4 flex flex-wrap gap-3"><button type="button" onClick={() => { const selected = scores.find((item) => item.id === 'c1-hanon-virtuoso'); if (selected) selectScore(selected); localStorage.setItem('piano-welcome-dismissed', 'true'); setWelcomeDismissed(true); }} className="rounded-xl bg-amber-800 px-4 py-3 font-bold text-white">Empezar por Curso 1 (Retorno guiado)</button><button type="button" onClick={() => { const selected = scores.find((item) => item.id === 'c2-corsair-main'); if (selected) selectScore(selected); localStorage.setItem('piano-welcome-dismissed', 'true'); setWelcomeDismissed(true); }} className="rounded-xl bg-sky-700 px-4 py-3 font-bold text-white">Arrancar con El Corsario en 6/8 (Épico)</button></div><p className="mt-3 text-sm">Sin cable: tocá Micrófono arriba. Con cable USB-B: Ajustes → Conectar USB MIDI.</p></section>}
+        <section className={`min-w-0 ${focusMode ? 'space-y-2' : 'space-y-5'}`}>
+          {!focusMode && <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-3">
             <div className="flex items-center gap-3"><span className="rounded-full bg-sky-300/10 px-3 py-1 text-xs text-sky-200">{score.moduleId === 'generated' ? 'Entrenamiento Infinito' : COURSES.find((course) => course.scoreIds.includes(score.id))?.title ?? 'Partitura'}</span><h2 className="text-lg font-bold">{score.title}</h2></div>
-            <div className="flex flex-wrap items-center gap-3"><div className="flex items-center gap-3 rounded-2xl bg-[#241d18] px-4 py-3 text-amber-50"><span className={`h-3 w-3 rounded-full ${running && mode === 'tempo' && beatPulse ? 'bg-amber-300 shadow-[0_0_16px_4px_rgba(252,211,77,.6)]' : 'bg-amber-300/60'}`} /><strong>{Math.round(score.tempoBpm * tempo / 100)} BPM</strong></div>{(() => { const courseIndex = COURSES.findIndex((course) => course.scoreIds.includes(score.id)); const course = COURSES[courseIndex]; if (!course) return score.moduleId === 'generated' ? <button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button> : null; const scoreIndex = course.scoreIds.indexOf(score.id); const nextId = course.scoreIds[scoreIndex + 1] ?? COURSES[courseIndex + 1]?.scoreIds[0]; const next = scores.find((item) => item.id === nextId); return <><span className="rounded-full border border-[#e2d5c1] bg-[#e8decb] px-3 py-2 text-xs font-semibold text-slate-800">Curso {course.order} · {course.title}</span>{next ? <button onClick={() => selectScore(next)} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Siguiente lección →</button> : <button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button>}</>; })()}</div>
-          </div>
-          <LessonBriefCard score={score} guideOverride={generatedGuides[score.id]} />
-          <PracticeControls running={running} onStart={start} onReset={reset} demoPlaying={demoPlaying} onToggleDemo={toggleDemo} viewMode={viewMode} setViewMode={setViewMode} mode={mode} setMode={setMode} hand={hand} setHand={setHand} tempo={tempo} setTempo={setTempo} auto={auto} setAuto={setAuto} metronome={metronome} setMetronome={setMetronome} loop={loop} maxMeasure={score.totalMeasures} setLoop={setLoop} connectMidi={() => void manager.current.connectWebMidi()} connectBridge={() => manager.current.connectWebSocket(`ws://${location.hostname}:3001/ws/midi`)} micActive={micActive} onToggleMic={toggleMic} status={status} lan={lan} showNoteNames={showNoteNames} onToggleNoteNames={() => setShowNoteNames((value) => !value)} />
-          <LessonStepper hasHeardDemo={lessonProgress[score.id]?.hasHeardDemo ?? false} hasPracticedWait={lessonProgress[score.id]?.hasPracticedWait ?? false} hasPassedTempo={lessonProgress[score.id]?.hasPassedTempo ?? false} hasDiagnosis={Boolean(diagnosis)} micActive={micActive} hand={hand} onPlayDemo={toggleDemo} onStartWait={() => { setMode('wait'); start(); }} onStartTempo={() => { setMode('tempo'); if (tempo >= 100) setTempo(80); start(); }} onOpenTeacher={() => setTeacherOpen(true)} onSetRightHand={() => setHand('right')} />
-          {viewMode !== 'falling' && <SheetMusicViewer score={score} step={step} loop={loop} currentExpected={currentExpectedNotes} isDemoPlaying={demoPlaying} showNoteNames={showNoteNames} onToggleNoteNames={() => setShowNoteNames((value) => !value)} />}
+            <div className="flex flex-wrap items-center gap-3"><div className="flex items-center gap-3 rounded-2xl bg-[#241d18] px-4 py-3 text-amber-50"><span className={`h-3 w-3 rounded-full ${running && mode === 'tempo' && beatPulse ? 'bg-amber-300 shadow-[0_0_16px_4px_rgba(252,211,77,.6)]' : 'bg-amber-300/60'}`} /><strong>{Math.round(score.tempoBpm * tempo / 100)} BPM</strong></div>{(() => { const courseIndex = COURSES.findIndex((course) => course.scoreIds.includes(score.id)); const course = COURSES[courseIndex]; if (!course) return score.moduleId === 'generated' ? <><button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button><button type="button" onClick={() => handleDeleteGeneratedLesson(score.id)} className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800 transition hover:bg-rose-100"><Trash2 className="mr-2 inline" size={16}/>Eliminar lección</button></> : null; const scoreIndex = course.scoreIds.indexOf(score.id); const nextId = course.scoreIds[scoreIndex + 1] ?? COURSES[courseIndex + 1]?.scoreIds[0]; const next = scores.find((item) => item.id === nextId); return <><span className="rounded-full border border-[#e2d5c1] bg-[#e8decb] px-3 py-2 text-xs font-semibold text-slate-800">Curso {course.order} · {course.title}</span>{next ? <button onClick={() => selectScore(next)} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Siguiente lección →</button> : <button onClick={() => handleGenerateLesson('auto')} className="rounded-xl bg-sky-700 px-4 py-3 text-sm font-bold text-white">Nuevo reto a medida →</button>}</>; })()}</div>
+          </div>}
+          {!focusMode && <LessonBriefCard score={score} guideOverride={generatedGuides[score.id]} />}
+          {!focusMode && <PracticeControls running={running} onStart={start} onReset={reset} demoPlaying={demoPlaying} onToggleDemo={toggleDemo} viewMode={viewMode} setViewMode={setViewMode} mode={mode} setMode={setMode} hand={hand} setHand={setHand} tempo={tempo} setTempo={setTempo} auto={auto} setAuto={setAuto} metronome={metronome} setMetronome={setMetronome} loop={loop} maxMeasure={score.totalMeasures} setLoop={setLoop} connectMidi={() => void manager.current.connectWebMidi()} connectBridge={() => manager.current.connectWebSocket(`ws://${location.hostname}:3001/ws/midi`)} micActive={micActive} onToggleMic={toggleMic} status={status} lan={lan} showNoteNames={showNoteNames} onToggleNoteNames={() => setShowNoteNames((value) => !value)} />}
+          {!focusMode && <LessonStepper hasHeardDemo={lessonProgress[score.id]?.hasHeardDemo ?? false} hasPracticedWait={lessonProgress[score.id]?.hasPracticedWait ?? false} hasPassedTempo={lessonProgress[score.id]?.hasPassedTempo ?? false} hasDiagnosis={Boolean(diagnosis)} micActive={micActive} hand={hand} onPlayDemo={toggleDemo} onStartWait={() => { setMode('wait'); start(); }} onStartTempo={() => { setMode('tempo'); if (tempo >= 100) setTempo(80); start(); }} onOpenTeacher={() => setTeacherOpen(true)} onSetRightHand={() => setHand('right')} />}
+          {viewMode !== 'falling' && <SheetMusicViewer score={score} step={step} loop={loop} currentExpected={currentExpectedNotes} isDemoPlaying={demoPlaying} showNoteNames={showNoteNames} onToggleNoteNames={() => setShowNoteNames((value) => !value)} focusMode={focusMode} onToggleFocusMode={() => setFocusMode((value) => !value)} running={running} demoPlaying={demoPlaying} onTogglePractice={running ? reset : start} onToggleDemo={toggleDemo} />}
           {viewMode !== 'sheet' && <FallingNotesCanvas notes={score.expectedNotes.filter((note) => hand === 'both' || note.hand === hand || note.hand === 'both')} currentBeat={currentBeat} active={running || demoPlaying} />}
           <VirtualKeyboard pressed={pressed} expected={currentExpectedNotes} demoPitches={demoActivePitches} sustain={sustain} onNote={virtualNote} onSustain={(down) => manager.current.emitVirtualSustain(down)} docked={dockedKeyboard} collapsed={keyboardCollapsed} onToggleDock={() => setDockedKeyboard((value) => !value)} onToggleCollapse={() => setKeyboardCollapsed((value) => !value)} />
         </section>
       </div>}
       {teacherOpen && <div className="fixed inset-0 z-50 flex justify-end bg-black/60" role="dialog" aria-modal="true" aria-label="Profesor IA"><div className="h-full w-full max-w-xl overflow-y-auto border-l border-[#e2d5c1] bg-[#fffdf9] p-4 text-slate-900 shadow-2xl"><button className="mb-4 rounded-lg bg-[#efe7da] px-4 py-2 text-slate-800" onClick={() => setTeacherOpen(false)}>✕ Cerrar</button><TeacherPanel progress={progress} report={report} diagnosis={diagnosis} score={score} onApply={() => { const recommended = scores.find((item) => item.id === diagnosis?.nextRecommendedScoreId); if (recommended) selectScore(recommended, { mode: diagnosis?.recommendedMode, tempo: diagnosis?.recommendedTempoPercent }); }} onChat={(message) => sendTeacherChat(message, progress, { currentScore: score, lastReport: report })} onGenerateNext={() => handleGenerateLesson('auto')} /></div></div>}
-      {tab === 'Cursos' && <CurriculumView progress={progress} scores={scores} onGenerateLesson={handleGenerateLesson} onSelect={selectScore} onImport={(item) => setCustom((items) => [...items.filter((existing) => existing.id !== item.id), item])} onError={setError} />}
+      {tab === 'Cursos' && <CurriculumView progress={progress} scores={scores} onGenerateLesson={handleGenerateLesson} onSelect={selectScore} onImport={(item) => setCustom((items) => [...items.filter((existing) => existing.id !== item.id), item])} onError={setError} onDeleteGenerated={handleDeleteGeneratedLesson} />}
       {tab === 'Gimnasio' && <GymView pressedPitches={pressed} lastNoteOn={lastNoteOn} onVirtualNote={virtualNote} sustain={sustain} onVirtualSustain={(down) => manager.current.emitVirtualSustain(down)} showNoteNames={showNoteNames} onToggleNoteNames={() => setShowNoteNames((value) => !value)} />}
     </main>
   );

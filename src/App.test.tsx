@@ -3,33 +3,57 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import App from './App';
 import LessonStepper from './components/LessonStepper';
 
-vi.mock('opensheetmusicdisplay', () => ({ OpenSheetMusicDisplay: class { cursor = { show() {}, reset() {}, next() {} }; zoom = 1; async load() {} async render() {} constructor(_host: HTMLElement, _options: unknown) {} } }));
+const { osmdInstances } = vi.hoisted(() => ({ osmdInstances: [] as Array<{ Zoom: number; cursor: { show: () => void; reset: () => void; next: () => void } }> }));
+vi.mock('opensheetmusicdisplay', () => ({ OpenSheetMusicDisplay: class { cursor = { show() {}, reset() {}, next() {} }; Zoom = 1; async load() {} render() { return undefined; } constructor(_host: HTMLElement, _options: unknown) { osmdInstances.push(this); } } }));
 
 describe('Piano Return Studio', () => {
-  it('zooms the sheet music, persists percentages, and clamps at both limits', () => {
+  it('zooms the sheet music, persists percentages, and clamps at both limits', async () => {
     localStorage.clear();
     render(<App />);
     expect(screen.getByRole('button', { name: 'Restablecer zoom' }).textContent).toBe('100%');
+    await waitFor(() => expect(osmdInstances.length).toBeGreaterThan(0));
 
     fireEvent.click(screen.getByRole('button', { name: 'Ampliar partitura' }));
     expect(screen.getByRole('button', { name: 'Restablecer zoom' }).textContent).toBe('110%');
+    expect(osmdInstances.at(-1)?.Zoom).toBe(1.1);
     expect(localStorage.getItem('piano-sheet-zoom')).toBe('1.1');
     fireEvent.click(screen.getByRole('button', { name: 'Restablecer zoom' }));
     expect(screen.getByRole('button', { name: 'Restablecer zoom' }).textContent).toBe('100%');
     expect(localStorage.getItem('piano-sheet-zoom')).toBe('1');
+    expect(osmdInstances.at(-1)?.Zoom).toBe(1);
 
     const reduce = screen.getByRole('button', { name: 'Reducir partitura' });
     for (let index = 0; index < 5; index++) fireEvent.click(reduce);
     expect(screen.getByRole('button', { name: 'Restablecer zoom' }).textContent).toBe('60%');
     expect(localStorage.getItem('piano-sheet-zoom')).toBe('0.6');
+    expect(osmdInstances.at(-1)?.Zoom).toBe(0.6);
     expect(reduce.hasAttribute('disabled')).toBe(true);
 
     const enlarge = screen.getByRole('button', { name: 'Ampliar partitura' });
     for (let index = 0; index < 10; index++) fireEvent.click(enlarge);
     expect(screen.getByRole('button', { name: 'Restablecer zoom' }).textContent).toBe('160%');
     expect(localStorage.getItem('piano-sheet-zoom')).toBe('1.6');
+    expect(osmdInstances.at(-1)?.Zoom).toBe(1.6);
     expect(enlarge.hasAttribute('disabled')).toBe(true);
   });
+  it('toggles Solo partitura, hides and restores studio chrome, and persists the setting', async () => {
+    localStorage.clear();
+    render(<App />);
+    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Controles del estudio' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Solo partitura' }));
+    expect(screen.queryByRole('navigation', { name: 'Navegación principal' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Controles del estudio' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Mostrar cabecera' }).getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() => expect(localStorage.getItem('piano-focus-mode')).toBe('true'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar cabecera' }));
+    expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Controles del estudio' })).toBeTruthy();
+    await waitFor(() => expect(localStorage.getItem('piano-focus-mode')).toBe('false'));
+  });
+
   it('keeps the practice keyboard docked by default and persists dock/collapse controls', () => {
     localStorage.clear();
     render(<App />);
@@ -105,6 +129,44 @@ describe('Piano Return Studio', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Generar nueva lección a mi nivel' }));
     expect(screen.getAllByRole('heading', { name: /Estudio a Medida #1/ }).length).toBeGreaterThan(0);
     expect(screen.getByText('Entrenamiento Infinito')).toBeTruthy();
+  });
+
+  it('persists generated lessons and guides, then deletes the active lesson from Practicar', async () => {
+    localStorage.clear();
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /^Cursos$/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generar nueva lección a mi nivel' }));
+
+    await waitFor(() => {
+      expect(JSON.parse(localStorage.getItem('piano-custom-scores') ?? '[]')).toHaveLength(1);
+      expect(Object.keys(JSON.parse(localStorage.getItem('piano-generated-guides') ?? '{}'))).toHaveLength(1);
+    });
+    const generated = JSON.parse(localStorage.getItem('piano-custom-scores') ?? '[]')[0] as { id: string };
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar lección' }));
+
+    await waitFor(() => {
+      expect(JSON.parse(localStorage.getItem('piano-custom-scores') ?? '[]')).toHaveLength(0);
+      expect(JSON.parse(localStorage.getItem('piano-generated-guides') ?? '{}')).toEqual({});
+    });
+    expect(localStorage.getItem('piano-active-score-id')).not.toBe(generated.id);
+    expect(localStorage.getItem('piano-active-score-id')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Eliminar lección' })).toBeNull();
+  });
+
+  it('deletes a generated lesson from Courses without selecting it', async () => {
+    localStorage.clear();
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /^Cursos$/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Generar nueva lección a mi nivel' }));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('piano-custom-scores') ?? '[]')).toHaveLength(1));
+    const generated = JSON.parse(localStorage.getItem('piano-custom-scores') ?? '[]')[0] as { id: string; title: string };
+
+    fireEvent.click(screen.getByRole('button', { name: /^Cursos$/i }));
+    expect(screen.getAllByText(generated.title)).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: `Eliminar ${generated.title}` }));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem('piano-custom-scores') ?? '[]')).toHaveLength(0));
+    expect(screen.queryByText(generated.title)).toBeNull();
+    expect(localStorage.getItem('piano-active-score-id')).not.toBe(generated.id);
   });
 
   it('opens the Gym and its sight-reading and chord controls', () => {

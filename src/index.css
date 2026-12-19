@@ -80,13 +80,23 @@ button { font: inherit; }
 .sheet-zoom-controls { display: inline-flex; gap: 4px; align-items: center; }
 .sheet-zoom-controls button, .keyboard-dock-header button { border: 1px solid #d5c4aa; border-radius: 8px; background: #fffaf0; color: #573d25; padding: 6px 9px; font-size: 12px; font-weight: 800; cursor: pointer; }
 .sheet-zoom-controls button:disabled { opacity: .45; cursor: not-allowed; }
+.focus-practice-shell { width: 100%; max-width: none; padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px 0; }
+.focus-mode-active .sheet-card { margin: 0; min-height: 0; }
+.focus-mode-active .sheet-header { align-items: center; padding-bottom: 8px; }
+.focus-toggle, .focus-quick-action { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid #d5c4aa; border-radius: 8px; background: #fffaf0; color: #573d25; padding: 6px 9px; font-size: 12px; font-weight: 800; cursor: pointer; }
+.focus-toggle[aria-pressed="true"], .focus-quick-action { background: #f1e7d5; }
 .keyboard-docked { position: sticky; bottom: 0; z-index: 20; padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 0.5rem); background: #faf6eeed !important; backdrop-filter: blur(12px); }
 .keyboard-dock-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #654b30; font-size: 11px; font-weight: 700; }
 .keyboard-dock-header div { display: flex; gap: 6px; }
-.keyboard-docked .keyboard { height: 128px; }
-.keyboard-docked .piano-key { height: 118px; }
-.keyboard-docked .black-key { height: 78px; }
-.keyboard-docked .pedal-bar { min-height: 38px; padding: 5px 10px; }
+.keyboard-docked { padding: 5px 10px calc(env(safe-area-inset-bottom, 0px) + 0.3rem); }
+.keyboard-docked .keyboard-dock-header { min-height: 27px; }
+.keyboard-docked .keyboard { height: 90px; }
+.keyboard-docked .piano-key { height: 84px; }
+.keyboard-docked .black-key { height: 52px; }
+.keyboard-docked .keyboard-scroll { padding: 2px 2px 5px; }
+.keyboard-docked .pedal-bar { display: none; }
+.keyboard-docked .inline-sustain { padding: 4px 8px !important; }
+.inline-sustain.active { background: #e8decb !important; border-color: #b28b5b !important; }
 .gym-note-name { fill: #075985; font-weight: 800; paint-order: stroke; stroke: #fffdf8; stroke-width: 2px; stroke-linejoin: round; }
 
 .keyboard-deck { padding: 14px; border: 1px solid #aec2d4; border-radius: 16px; background: #c5d4e2; box-shadow: inset 0 1px #fff, 0 2px 6px #0001; }
