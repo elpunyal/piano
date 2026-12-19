@@ -9,15 +9,15 @@ export interface PianoCourse {
 export interface CurriculumModule { id: string; title: string; description: string; scoreIds: string[] }
 interface Lesson {
   id: string; title: string; key: string; meter: number; denominator?: number; tempo: number;
-  bars: number; difficulty: 2 | 3 | 4 | 5; skills: SkillId[]; base: number; pattern: number[];
-  description: string; rhythm?: number[]; leftPattern?: number[]; dynamics?: string[];
+  bars: number; difficulty: 1 | 2 | 3 | 4 | 5; skills: SkillId[]; base: number; pattern: number[];
+  description: string; rhythm?: number[]; leftPattern?: number[]; leftRhythm?: number[]; dynamics?: string[];
 }
 const courseSpecs: Array<Omit<PianoCourse, 'scoreIds'> & { lessons: Lesson[] }> = [
   { id: 'course-1-return', order: 1, title: 'Retorno Intermedio Acelerado', subtitle: 'Recupera agilidad, coordinación y pulso', levelBadge: 'Intermedio → Intermedio Alto', accent: 'sky', estimatedHours: '8–10 h', description: 'Una vuelta exigente a la técnica pianística con escalas, arpegios y control rítmico.', outcomes: ['Igualar articulación y velocidad entre manos', 'Dominar arpegios extendidos y octavas', 'Coordinar motivos contrapuntísticos y síncopas'], lessons: [
-    { id: 'c1-hanon-virtuoso', title: 'Lección 1.1 — Velocidad en Semicorcheas y Octavas', key: 'C', meter: 4, tempo: 116, bars: 8, difficulty: 3, skills: ['velocity_agility'], base: 60, pattern: [0,2,4,5,7,9,11,12,11,9,7,5,4,2,0,-2], description: 'Escalas de semicorcheas en ambas manos con cadencias en octavas; alterna Do mayor y La menor.' },
-    { id: 'c1-arpeggios-dm', title: 'Lección 1.2 — Arpegios Extendidos en Re y Sol Menor', key: 'D minor', meter: 4, tempo: 112, bars: 8, difficulty: 4, skills: ['velocity_agility','hand_independence'], base: 50, pattern: [0,3,7,12,15,19,24,19,15,12,7,3,0,7,12,15], leftPattern: [0,7,12,7,0,12,7,12], description: 'Arpegios de dos octavas con cruce de pulgar sobre quintas sincopadas y octavas de bajo.' },
-    { id: 'c1-polyphony-em', title: 'Lección 1.3 — Independencia Polifónica (Invención en Mi Menor)', key: 'E', meter: 4, tempo: 104, bars: 8, difficulty: 4, skills: ['hand_independence','sight_reading'], base: 52, pattern: [0,2,3,7,5,3,2,0,7,9,7,5,3,2,0,-1], leftPattern: [0,2,3,7,5,3,2,0], description: 'Invención original a dos voces: la izquierda sostiene un motivo activo de corcheas en diálogo imitativo.' },
-    { id: 'c1-syncopation-am', title: 'Lección 1.4 — Síncopas y Groove Cinematográfico', key: 'A minor', meter: 4, tempo: 118, bars: 8, difficulty: 3, skills: ['rhythm','hand_independence'], base: 57, pattern: [0,3,7,12,7,3,0,3,5,8,12,8,5,3,0,7], leftPattern: [0,12,0,12,5,17,5,17], description: 'Acordes y triadas a contratiempo sobre octavas motrices; conserva la subdivisión interna.' },
+    { id: 'c1-hanon-virtuoso', title: 'Lección 1.1 — Despertar de Dedos en Do Mayor', key: 'C', meter: 4, tempo: 76, bars: 8, difficulty: 1, skills: ['sight_reading','rhythm'], base: 60, pattern: [0,2,4,5,7,9,7,5,4,2,0,2], rhythm: [1,1,0.5,0.5,1], leftPattern: [-12,-17,-15,-19], leftRhythm: [2,2], description: 'Pieza cálida de cinco dedos en Do mayor: melodía por grados conjuntos con negras y parejas sencillas de corcheas; bajo tranquilo en Do, Sol, La y Fa, sin saltos ni octavas.' },
+    { id: 'c1-arpeggios-dm', title: 'Lección 1.2 — Arpegios Suaves y Coordinación', key: 'C', meter: 4, tempo: 86, bars: 8, difficulty: 2, skills: ['hand_independence','sight_reading'], base: 60, pattern: [0,4,7,9,7,4,2,5,9,7,5,2], rhythm: [1,0.5,0.5,1,1], leftPattern: [-12,-5,-8,-3], leftRhythm: [2,2], description: 'Melodía cantabile de negras y corcheas sobre triadas quebradas y notas largas en la izquierda; coordinación serena en Do mayor.' },
+    { id: 'c1-polyphony-em', title: 'Lección 1.3 — Frases en Diálogo y Pedal', key: 'G', meter: 4, tempo: 96, bars: 8, difficulty: 3, skills: ['hand_independence','pedal_dynamics'], base: 55, pattern: [0,2,4,7,5,4,2,0,5,7,9,7], rhythm: [0.5,0.5,1,1,0.5,0.5], leftPattern: [-12,-5,-8,-3], leftRhythm: [1,1,2], dynamics: ['p','mp','mf','mp','p','mf','f','p'], description: 'Puente intermedio de frases coordinadas: motivos en corcheas, acompañamiento armónico sencillo, matices y cambios de pedal en las llegadas.' },
+    { id: 'c1-syncopation-am', title: 'Lección 1.4 — Agilidad y Groove en La Menor', key: 'A minor', meter: 4, tempo: 108, bars: 8, difficulty: 4, skills: ['rhythm','velocity_agility','hand_independence'], base: 57, pattern: [0,2,3,7,5,3,0,3,5,8,7,5,3,2,0,7], leftPattern: [-12,0,-5,7,-12,0,-5,7], description: 'Finale enérgico de Curso 1: figuras ágiles, síncopas y octavas de acompañamiento que culminan la rampa técnica.' },
   ] },
   { id: 'course-2-epic', order: 2, title: 'Cine Épico y Bandas Sonoras', subtitle: 'Temas heroicos, color y amplitud sonora', levelBadge: 'Intermedio Alto → Avanzado', accent: 'amber', estimatedHours: '10–12 h', description: 'Construye narrativas musicales con melodías amplias, bajos galopantes y pedal limpio.', outcomes: ['Proyectar una melodía sobre acompañamiento', 'Controlar crescendo y cambios de pedal', 'Coordinar saltos, octavas y arpegios'], lessons: [
     { id: 'c2-corsair-main', title: 'Lección 2.1 — El Corsario en 6/8 (Tema Completo en Re Menor)', key: 'D minor', meter: 6, denominator: 8, tempo: 136, bars: 12, difficulty: 4, skills: ['rhythm','hand_independence'], base: 62, pattern: [0,3,5,7,10,12,10,7,5,3,2,0,3,7,10,14], leftPattern: [0,7,12,7,0,7], description: 'Tema original de aventura en 6/8: melodía ascendente y bajo de galope con quintas y octavas.' },
@@ -42,6 +42,22 @@ const courseSpecs: Array<Omit<PianoCourse, 'scoreIds'> & { lessons: Lesson[] }> 
 function lessonNotes(lesson: Lesson, bar: number): XmlNote[] {
   const notes: XmlNote[] = [];
   const shift = (bar % 4) * 2;
+  if (lesson.rhythm) {
+    let beat = 0;
+    lesson.rhythm.forEach((duration, i) => {
+      const offset = lesson.pattern[(i + bar) % lesson.pattern.length] + (lesson.id === 'c1-polyphony-em' ? shift : 0);
+      notes.push({ pitch: lesson.base + offset, startBeat: beat, durationBeats: duration, hand: 'right', fingering: i % 5 + 1, velocityTarget: 74 });
+      if (lesson.id === 'c1-syncopation-am') notes.push({ pitch: lesson.base + offset + 12, startBeat: beat, durationBeats: duration, hand: 'right', fingering: i % 5 + 1, velocityTarget: 68 });
+      beat += duration;
+    });
+    const left = lesson.leftPattern ?? [0, 7, 12, 7];
+    let leftBeat = 0;
+    (lesson.leftRhythm ?? Array(8).fill(lesson.meter / 8)).forEach((duration, i) => {
+      notes.push({ pitch: lesson.base + left[(i + bar) % left.length], startBeat: leftBeat, durationBeats: duration, hand: 'left', fingering: i % 5 + 1, velocityTarget: 58 });
+      leftBeat += duration;
+    });
+    return notes;
+  }
   for (let i = 0; i < 16; i++) {
     const offset = lesson.pattern[(i + bar) % lesson.pattern.length] + shift;
     const octave = lesson.id.includes('octaves') || lesson.id.includes('final') ? 12 : 0;

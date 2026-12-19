@@ -18,6 +18,19 @@ describe('lesson guides and daily workout', () => {
     const custom = { ...ALL_SCORES[0], id: 'custom-piece', title: 'Mi pieza' };
     expect(getLessonGuide(custom).scoreId).toBe('custom-piece');
   });
+  it('matches the first four Course 1 guides to the new gradual musical progression', () => {
+    const first = getLessonGuide(ALL_SCORES.find(({ id }) => id === 'c1-hanon-virtuoso')!);
+    expect(first.subtitle).toContain('primer paseo');
+    expect(first.fingeringTip).toContain('1–5');
+    expect(first.pedalTip).toContain('sin pedal');
+    const second = getLessonGuide(ALL_SCORES.find(({ id }) => id === 'c1-arpeggios-dm')!);
+    expect(second.techniqueFocus).toContain('triadas quebradas');
+    const third = getLessonGuide(ALL_SCORES.find(({ id }) => id === 'c1-polyphony-em')!);
+    expect(third.techniqueFocus).toContain('dinámica');
+    const fourth = getLessonGuide(ALL_SCORES.find(({ id }) => id === 'c1-syncopation-am')!);
+    expect(fourth.techniqueFocus).toContain('síncopas');
+    expect(fourth.techniqueFocus).toContain('octavas');
+  });
   it('builds a 15-minute workout targeting the weakest skill', () => {
     const progress = createInitialProgress();
     progress.skills.pedal_dynamics = 5;

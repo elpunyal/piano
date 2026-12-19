@@ -17,7 +17,7 @@ describe('curriculum', () => {
       expect(score.expectedNotes.length).toBeGreaterThanOrEqual(32);
       expect(score.expectedNotes.some((note) => note.hand === 'right')).toBe(true);
       expect(score.expectedNotes.some((note) => note.hand === 'left')).toBe(true);
-      expect([2, 3, 4, 5]).toContain(score.difficulty);
+      expect([1, 2, 3, 4, 5]).toContain(score.difficulty);
     }
   });
   it('estimates practice time for every built-in score and provides generated and imported fallbacks', () => {
@@ -30,6 +30,32 @@ describe('curriculum', () => {
     expect(getEstimatedPracticeTime(generated)).toMatch(/min/);
     const custom = { ...ALL_SCORES[0], id: 'imported-custom', moduleId: 'imported', difficulty: 5 as const, totalMeasures: 12 };
     expect(getEstimatedPracticeTime(custom)).toMatch(/h/);
+  });
+  it('starts Course 1 gently and increases tempo progressively through Lesson 1.4', () => {
+    const course = COURSES.find(({ id }) => id === 'course-1-return');
+    expect(course).toBeDefined();
+    const lessons = course!.scoreIds.map((id) => ALL_SCORES.find((score) => score.id === id)!);
+    expect(lessons.map(({ tempoBpm }) => tempoBpm)).toEqual([76, 86, 96, 108]);
+    expect(lessons[0].tempoBpm).toBeLessThanOrEqual(80);
+    expect(lessons[0].tempoBpm).toBeLessThanOrEqual(lessons[1].tempoBpm);
+    expect(lessons[1].tempoBpm).toBeLessThanOrEqual(lessons[2].tempoBpm);
+    expect(lessons[2].tempoBpm).toBeLessThanOrEqual(lessons[3].tempoBpm);
+  });
+  it('keeps the first Course 1 lesson approachable in pitch, rhythm, and accompaniment', () => {
+    const first = ALL_SCORES.find(({ id }) => id === 'c1-hanon-virtuoso')!;
+    expect(first.title).toBe('Lección 1.1 — Despertar de Dedos en Do Mayor');
+    expect(first.keySignature).toBe('C');
+    expect(first.difficulty).toBe(1);
+    expect(first.totalMeasures).toBe(8);
+    const right = first.expectedNotes.filter(({ hand }) => hand === 'right');
+    const left = first.expectedNotes.filter(({ hand }) => hand === 'left');
+    expect(right.every(({ pitch }) => pitch >= 60 && pitch <= 69 && [0, 2, 4, 5, 7, 9].includes(pitch % 12))).toBe(true);
+    expect(right.some(({ durationBeats }) => durationBeats === 1)).toBe(true);
+    expect(right.some(({ durationBeats }) => durationBeats === 0.5)).toBe(true);
+    expect(left.every(({ pitch }) => [48, 43, 45, 41].includes(pitch))).toBe(true);
+    expect(left.every(({ durationBeats }) => durationBeats === 2)).toBe(true);
+    expect(first.musicXml).not.toContain('<alter>');
+    expect(getEstimatedPracticeTime(first)).toBe('~45 min (1–2 días)');
   });
   it('gives all sixteen scores distinct pitch sequences', () => {
     const sequences = ALL_SCORES.map((score) => score.expectedNotes.map((note) => note.pitch).join(','));

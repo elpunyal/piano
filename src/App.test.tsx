@@ -11,7 +11,7 @@ describe('Piano Return Studio', () => {
     localStorage.clear();
     render(<App />);
     const versionBadge = screen.getByLabelText(`Versión ${APP_VERSION}`);
-    expect(versionBadge.textContent).toBe('v1.1');
+    expect(versionBadge.textContent).toBe('v1.2');
     expect(versionBadge.closest('header')).toBeTruthy();
   });
 
@@ -155,7 +155,7 @@ describe('Piano Return Studio', () => {
     localStorage.clear();
     localStorage.setItem('piano-active-score-id', 'c1-arpeggios-dm');
     render(<App />);
-    expect(screen.getAllByRole('heading', { name: /Lección 1\.2 — Arpegios Extendidos en Re y Sol Menor/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('heading', { name: /Lección 1\.2 — Arpegios Suaves y Coordinación/ }).length).toBeGreaterThan(0);
     localStorage.removeItem('piano-active-score-id');
   });
 
